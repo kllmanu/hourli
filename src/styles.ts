@@ -56,6 +56,8 @@ export const styles = StyleSheet.create({
   cardLabel: { color: '#242424', fontSize: 14, fontWeight: '500' },
   balanceRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   balance: { color: '#242424', fontSize: 32, letterSpacing: -0.8 },
+  animatedBalance: { flexDirection: 'row', alignItems: 'baseline' },
+  balancePrefix: { color: '#242424', fontSize: 32, letterSpacing: -0.8 },
   work: { color: '#242424', fontSize: 17, fontWeight: '600' },
   budgetTrack: { height: 12, flexDirection: 'row', borderRadius: 2, overflow: 'hidden' },
   spent: { flex: 0.6, backgroundColor: '#4b4b4b' },
