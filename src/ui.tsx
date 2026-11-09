@@ -74,7 +74,7 @@ export function BottomNav() {
   const insets = useSafeAreaInsets();
   const navItems = [
     ['Home', icons.house, '/(tabs)/home'],
-    ['Budget', icons.budget, '/(tabs)/budget'],
+    ['Budgets', icons.budget, '/(tabs)/budget'],
     ['Activity', icons.activity, '/(tabs)/activity'],
     ['Savings', icons.savings, '/(tabs)/savings'],
     ['Profile', icons.profile, '/(tabs)/profile'],
@@ -82,7 +82,7 @@ export function BottomNav() {
   return (
     <View style={[styles.bottomNav, { height: 80 + insets.bottom, paddingBottom: 20 + insets.bottom }]}>
       {navItems.map(([label, source, href]) => {
-        const active = pathname.endsWith(`/${label.toLowerCase()}`);
+        const active = pathname.endsWith(href.split('/').pop() ?? '');
         return (
           <Link key={label} href={href} asChild>
             <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} style={styles.navItem}>
