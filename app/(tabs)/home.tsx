@@ -10,6 +10,10 @@ export default function HomeScreen() {
   const [displayedSalary, setDisplayedSalary] = useState(0);
   const amountAnimation = useRef(new Animated.Value(0)).current;
   const barAnimation = useRef(new Animated.Value(0)).current;
+  const currentMonth = new Date().toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
 
   useEffect(() => {
     getWorkProfile()
@@ -81,9 +85,9 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <StatusBar hidden />
       <DeviceStatus />
-      <View style={styles.appBar}><Text style={styles.title}>Overview</Text><Text style={styles.date}>15 Nov 2026</Text></View>
+      <View style={styles.appBar}><Text style={styles.title}>Overview</Text></View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent}>
-        <Text style={styles.month}>November 2026</Text>
+        <Text style={styles.month}>{currentMonth}</Text>
         <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
         <View style={styles.profileSummary}>
           <Text style={styles.cardLabel}>Your work profile</Text>
