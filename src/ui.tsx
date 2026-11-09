@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { Link, usePathname } from 'expo-router';
 import { SvgUri } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from './styles';
 
 export const icons = {
@@ -70,6 +71,7 @@ export function Field({ label, value, onChangeText, suffix }: { label: string; v
 
 export function BottomNav() {
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   const navItems = [
     ['Home', icons.house, '/(tabs)/home'],
     ['Budget', icons.budget, '/(tabs)/budget'],
@@ -78,7 +80,7 @@ export function BottomNav() {
     ['Profile', icons.profile, '/(tabs)/profile'],
   ] as const;
   return (
-    <View style={styles.bottomNav}>
+    <View style={[styles.bottomNav, { height: 80 + insets.bottom, paddingBottom: 20 + insets.bottom }]}>
       {navItems.map(([label, source, href]) => {
         const active = pathname.endsWith(`/${label.toLowerCase()}`);
         return (

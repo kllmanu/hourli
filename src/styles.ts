@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', borderWidth: StyleSheet.hairlineWidth, borderColor: '#b8b8b8', overflow: 'hidden' },
+  container: { flex: 1, minHeight: '100%', backgroundColor: '#fff', borderWidth: StyleSheet.hairlineWidth, borderColor: '#b8b8b8', overflow: 'hidden' },
   deviceStatus: { height: 44, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   time: { color: '#242424', fontSize: 14, fontWeight: '600' },
   deviceIcons: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -69,7 +69,7 @@ export const styles = StyleSheet.create({
   transactionMain: { flex: 1, gap: 2 },
   transactionAmount: { alignItems: 'flex-end', gap: 2 },
   transactionName: { color: '#242424', fontSize: 14, fontWeight: '500' },
-  bottomNav: { height: 80, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 20, borderTopWidth: 1, borderTopColor: '#dedede', flexDirection: 'row' },
+  bottomNav: { marginTop: 'auto', height: 80, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 20, borderTopWidth: 1, borderTopColor: '#dedede', flexDirection: 'row' },
   navItem: { flex: 1, alignItems: 'center', gap: 5 },
   navLabel: { color: '#666', fontSize: 11 },
   activeNavLabel: { color: '#242424', fontWeight: '700' },

@@ -11,6 +11,8 @@
       "supportsTablet": true
     },
     "android": {
+      "navigationBarColor": "#ffffff",
+      "navigationBarIconStyle": "dark",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
