@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Animated, Easing, ScrollView, Text, View } from 'react-native';
-import { BottomNav, DeviceStatus } from '../../src/ui';
+import { BottomNav } from '../../components';
 import { styles } from '../../src/styles';
 import { getWorkProfile, WorkProfile } from '../../src/storage';
+import { BudgetCard } from '../../components/BudgetCard';
+import { ProfileCard } from '../../components/ProfileCard';
 
 export default function HomeScreen() {
   const [profile, setProfile] = useState<WorkProfile | null>(null);
@@ -83,54 +85,19 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden />
-      <DeviceStatus />
+      <StatusBar style="dark" />
       <View style={styles.appBar}><Text style={styles.title}>Overview</Text></View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent}>
         <Text style={styles.month}>{currentMonth}</Text>
         <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
-        <View style={styles.profileSummary}>
-          <Text style={styles.cardLabel}>Your work profile</Text>
-          <View style={styles.summaryRow}>
-            <View>
-              <Text style={styles.mutedSmall}>Monthly income</Text>
-              <Text style={styles.summaryValue}>EUR {salary.toLocaleString()}</Text>
-            </View>
-            <View style={styles.summaryRight}>
-              <Text style={styles.mutedSmall}>Work hours</Text>
-              <Text style={styles.summaryValue}>{hours} h</Text>
-            </View>
-          </View>
-        </View>
-        <View style={styles.totalCard}>
-          <Text style={styles.cardLabel}>Money left this month</Text>
-          <View style={styles.balanceRow}>
-            <View style={styles.animatedBalance}>
-              <Text style={styles.balancePrefix}>EUR </Text>
-              <Text style={styles.balance}>{displayedSalary.toLocaleString()}</Text>
-            </View>
-            <Text style={styles.work}>{hours} h work</Text>
-          </View>
-          <View style={styles.budgetTrack}>
-            <Animated.View
-              style={[
-                styles.remainingFull,
-                {
-                  backgroundColor: remainingColor,
-                  flex: 0,
-                  width: barAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-                },
-              ]}
-            />
-          </View>
-          <View style={styles.legend}>
-            <Text style={styles.mutedTiny}>No expenses recorded</Text>
-            <View style={styles.legendRight}>
-              <Text style={styles.mutedTiny}>Monthly budget</Text>
-              <Text style={styles.goalAmount}>EUR {salary.toLocaleString()} · {hours} h</Text>
-            </View>
-          </View>
-        </View>
+        <ProfileCard salary={salary} hours={hours} />
+        <BudgetCard
+          salary={salary}
+          hours={hours}
+          displayedSalary={displayedSalary}
+          barAnimation={barAnimation}
+          remainingColor={remainingColor}
+        />
       </ScrollView>
       <BottomNav />
     </View>

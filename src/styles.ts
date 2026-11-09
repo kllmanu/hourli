@@ -2,9 +2,6 @@ import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   container: { flex: 1, minHeight: '100%', backgroundColor: '#fff', borderWidth: StyleSheet.hairlineWidth, borderColor: '#b8b8b8', overflow: 'hidden' },
-  deviceStatus: { height: 44, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  time: { color: '#242424', fontSize: 14, fontWeight: '600' },
-  deviceIcons: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   appBar: { height: 64, paddingHorizontal: 20, alignItems: 'center', flexDirection: 'row', gap: 12 },
   title: { color: '#242424', fontSize: 24, letterSpacing: -0.6, flex: 1 },
   date: { color: '#242424', fontSize: 14, fontWeight: '600' },

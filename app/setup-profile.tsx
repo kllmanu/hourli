@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Button, DeviceStatus, Field, InfoBox } from '../src/ui';
+import { Button, Field, InfoBox } from '../components';
 import { styles } from '../src/styles';
 import { getWorkProfile, saveWorkProfile } from '../src/storage';
 
@@ -43,8 +43,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden />
-      <DeviceStatus />
+      <StatusBar style="dark" />
       <View style={styles.appBar}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}><Text style={styles.backArrow}>‹</Text></Pressable>
         <Text style={styles.title}>Your work profile</Text>

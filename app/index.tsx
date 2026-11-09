@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Link, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, DeviceStatus, InfoBox } from '../src/ui';
+import { Button, InfoBox } from '../components';
 import { styles } from '../src/styles';
 import { getWorkProfile, WorkProfile } from '../src/storage';
 
@@ -26,8 +26,7 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden />
-      <DeviceStatus />
+      <StatusBar style="dark" />
       <View style={styles.appBar}><Text style={styles.title}>Hourli</Text></View>
       <ScrollView contentContainerStyle={styles.welcomeContent}>
         <View style={styles.introduction}>
