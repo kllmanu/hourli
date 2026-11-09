@@ -16,6 +16,9 @@ export default function HomeScreen() {
 
   const salary = profile ? Number(profile.salary) : 0;
   const hours = profile ? Number(profile.hours) : 0;
+  const remainingRatio = salary > 0 ? 1 : 0;
+  const remainingColor =
+    remainingRatio >= 0.5 ? '#1f8a4c' : remainingRatio >= 0.2 ? '#c58a00' : '#c53b3b';
 
   return (
     <View style={styles.container}>
@@ -45,7 +48,7 @@ export default function HomeScreen() {
             <Text style={styles.work}>{hours} h work</Text>
           </View>
           <View style={styles.budgetTrack}>
-            <View style={styles.remainingFull} />
+            <View style={[styles.remainingFull, { backgroundColor: remainingColor }]} />
           </View>
           <View style={styles.legend}>
             <Text style={styles.mutedTiny}>No expenses recorded</Text>
