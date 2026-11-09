@@ -24,7 +24,7 @@ export default function ProfileScreen() {
         <View style={styles.fieldGroup}><Text style={styles.fieldLabel}>Work hours per month</Text><View style={styles.inputBox}><FieldInput value={hours} onChangeText={setHours} /><Text style={styles.inputSuffix}>hours</Text></View><Text style={styles.mutedSmall}>Enter your own hours, e.g. 160 or 173.3.</Text></View>
         <View style={styles.rateCard}><Text style={styles.fieldLabel}>Your hourly rate</Text><View style={styles.rateRow}><Text style={styles.rate}>EUR {hourlyRate.toFixed(2)}</Text><Text style={styles.inputSuffix}>/ hour</Text></View><Text style={styles.mutedSmall}>EUR {Number(salary || 0).toLocaleString()} ÷ {hours || 0} h = EUR {hourlyRate.toFixed(3)} / h</Text><Text style={styles.mutedSmall}>We use the exact rate for calculations and round work time to one decimal.</Text></View>
         <InfoBox title="You can change this anytime">Edit salary or hours in Profile. Your euro amounts stay the same; work-time values recalculate.</InfoBox>
-        <Button onPress={() => router.replace({ pathname: '/home', params: { salary, hours } })}>Continue to monthly budget</Button>
+        <Button onPress={() => router.replace({ pathname: '/(tabs)/home', params: { salary, hours } })}>Continue to monthly budget</Button>
         <Text style={styles.centerNote}>Saved on this device. No account required.</Text>
       </ScrollView>
     </View>

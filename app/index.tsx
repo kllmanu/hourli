@@ -22,7 +22,7 @@ export default function WelcomeScreen() {
           <Text style={styles.mutedTiny}>Example: EUR 2,700 salary ÷ 160 h / month</Text>
         </View>
         <View style={styles.entryChoices}>
-          <Link href="/profile" asChild><Button onPress={() => undefined} secondary>Start as guest</Button></Link>
+          <Link href="/setup-profile" asChild><Button onPress={() => undefined} secondary>Start as guest</Button></Link>
           <InfoBox title="Your choice, always">Guest data stays on this device. No account or registration needed.</InfoBox>
         </View>
       </ScrollView>

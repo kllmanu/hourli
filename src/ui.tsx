@@ -1,4 +1,5 @@
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Link, usePathname } from 'expo-router';
 import { SvgUri } from 'react-native-svg';
 import { styles } from './styles';
 
@@ -67,16 +68,28 @@ export function Field({ label, value, onChangeText, suffix }: { label: string; v
   );
 }
 
-export function BottomNav({ activeTab, onChange }: { activeTab: string; onChange: (tab: string) => void }) {
-  const navItems = [['Home', icons.house], ['Budget', icons.budget], ['Activity', icons.activity], ['Savings', icons.savings], ['Profile', icons.profile]] as const;
+export function BottomNav() {
+  const pathname = usePathname();
+  const navItems = [
+    ['Home', icons.house, '/(tabs)/home'],
+    ['Budget', icons.budget, '/(tabs)/budget'],
+    ['Activity', icons.activity, '/(tabs)/activity'],
+    ['Savings', icons.savings, '/(tabs)/savings'],
+    ['Profile', icons.profile, '/(tabs)/profile'],
+  ] as const;
   return (
     <View style={styles.bottomNav}>
-      {navItems.map(([label, source]) => (
-        <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: activeTab === label }} style={styles.navItem} onPress={() => onChange(label)}>
-          <LocalIcon source={source} />
-          <Text style={[styles.navLabel, activeTab === label && styles.activeNavLabel]}>{label}</Text>
-        </Pressable>
-      ))}
+      {navItems.map(([label, source, href]) => {
+        const active = pathname.endsWith(`/${label.toLowerCase()}`);
+        return (
+          <Link key={label} href={href} asChild>
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} style={styles.navItem}>
+              <LocalIcon source={source} />
+              <Text style={[styles.navLabel, active && styles.activeNavLabel]}>{label}</Text>
+            </Pressable>
+          </Link>
+        );
+      })}
     </View>
   );
 }
