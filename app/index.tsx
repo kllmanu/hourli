@@ -1,10 +1,29 @@
 import { StatusBar } from 'expo-status-bar';
-import { Link } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Button, DeviceStatus, InfoBox } from '../src/ui';
 import { styles } from '../src/styles';
+import { getWorkProfile, WorkProfile } from '../src/storage';
 
 export default function WelcomeScreen() {
+  const [profile, setProfile] = useState<WorkProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getWorkProfile()
+      .then(setProfile)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return <View style={styles.container} />;
+  }
+
+  if (profile) {
+    return <Redirect href={{ pathname: '/(tabs)/home', params: profile }} />;
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar hidden />
