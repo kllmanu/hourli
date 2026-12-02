@@ -28,14 +28,10 @@ export function BudgetCard({
       </View>
       <View style={styles.budgetTrack}>
         <Animated.View
-          style={[
-            styles.remainingFull,
-            {
-              backgroundColor: remainingColor,
-              flex: 0,
-              width: barAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-            },
-          ]}
+          style={{
+            backgroundColor: remainingColor,
+            width: barAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+          }}
         />
       </View>
       <View style={styles.legend}>
