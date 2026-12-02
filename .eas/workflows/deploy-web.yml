@@ -8,3 +8,5 @@ jobs:
   deploy_web:
     name: Deploy web preview
     type: deploy
+    params:
+      alias: latest
