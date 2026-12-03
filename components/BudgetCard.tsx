@@ -1,44 +1,62 @@
-import { Animated, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Easing, Text, View } from 'react-native';
+import { formatEur, formatHours, toHours } from '../src/format';
 import { styles } from '../src/styles';
 
 type BudgetCardProps = {
-  salary: number;
-  hours: number;
-  displayedSalary: number;
-  barAnimation: Animated.Value;
-  remainingColor: string;
+  label: string;
+  limitLabel: string;
+  limit: number;
+  spent: number;
+  hourlyRate: number | null;
 };
 
-export function BudgetCard({
-  salary,
-  hours,
-  displayedSalary,
-  barAnimation,
-  remainingColor,
-}: BudgetCardProps) {
+export function BudgetCard({ label, limitLabel, limit, spent, hourlyRate }: BudgetCardProps) {
+  const left = limit - spent;
+  const spentRatio = limit > 0 ? Math.min(spent / limit, 1) : spent > 0 ? 1 : 0;
+  const barColor = left < 0 ? '#ff383c' : '#ff8d28';
+  const barAnimation = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => true)
+      .then((reduceMotion) => {
+        if (cancelled) return;
+        if (reduceMotion) {
+          barAnimation.setValue(spentRatio);
+          return;
+        }
+        Animated.timing(barAnimation, { toValue: spentRatio, duration: 900, easing: Easing.out(Easing.sin), useNativeDriver: false }).start();
+      });
+    return () => {
+      cancelled = true;
+      barAnimation.stopAnimation();
+    };
+  }, [barAnimation, spentRatio]);
+
   return (
     <View style={styles.totalCard}>
-      <Text style={styles.cardLabel}>Money left this month</Text>
+      <Text style={styles.cardLabel}>{label}</Text>
       <View style={styles.balanceRow}>
-        <View style={styles.animatedBalance}>
-          <Text style={styles.balancePrefix}>EUR </Text>
-          <Text style={styles.balance}>{displayedSalary.toLocaleString()}</Text>
-        </View>
-        <Text style={styles.work}>{hours} h work</Text>
+        <Text style={[styles.balance, left < 0 && styles.expenseText]} adjustsFontSizeToFit numberOfLines={1}>
+          {formatHours(toHours(left, hourlyRate))} h work
+        </Text>
+        <Text style={styles.work}>{formatEur(left)}</Text>
       </View>
       <View style={styles.budgetTrack}>
         <Animated.View
-          style={{
-            backgroundColor: remainingColor,
-            width: barAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-          }}
+          style={{ backgroundColor: barColor, width: barAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }}
         />
       </View>
       <View style={styles.legend}>
-        <Text style={styles.mutedTiny}>No expenses recorded</Text>
+        <View style={styles.legendLeft}>
+          <Text style={styles.mutedTiny}>■ Spent · {Math.round(spentRatio * 100)}%</Text>
+          <Text style={styles.goalAmount}>Hours {formatHours(toHours(spent, hourlyRate))} · {formatEur(spent)}</Text>
+        </View>
         <View style={styles.legendRight}>
-          <Text style={styles.mutedTiny}>Monthly budget</Text>
-          <Text style={styles.goalAmount}>EUR {salary.toLocaleString()} · {hours} h</Text>
+          <Text style={styles.mutedTiny}>{limitLabel}</Text>
+          <Text style={styles.goalAmount}>Hours {formatHours(toHours(limit, hourlyRate))} · {formatEur(limit)}</Text>
         </View>
       </View>
     </View>

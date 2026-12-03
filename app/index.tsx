@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
-import { Link, Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, InfoBox } from '../components';
+import { Button, icons, InfoBox } from '../components';
 import { styles } from '../src/styles';
 import { getWorkProfile, WorkProfile } from '../src/storage';
 
@@ -21,7 +21,7 @@ export default function WelcomeScreen() {
   }
 
   if (profile) {
-    return <Redirect href={{ pathname: '/(tabs)/home', params: profile }} />;
+    return <Redirect href="/(tabs)/home" />;
   }
 
   return (
@@ -40,9 +40,10 @@ export default function WelcomeScreen() {
           <Text style={styles.mutedTiny}>Example: EUR 2,700 salary ÷ 160 h / month</Text>
         </View>
         <View style={styles.entryChoices}>
-          <Link href="/setup-profile" asChild><Button onPress={() => undefined} secondary>Start as guest</Button></Link>
-          <InfoBox title="Your choice, always">Guest data stays on this device. No account or registration needed.</InfoBox>
+          <Button onPress={() => router.push('/setup-profile')}>Continue without an account</Button>
+          <Text style={styles.centerNote}>No account needed. Set up in a minute.</Text>
         </View>
+        <InfoBox title="Your choice, always" icon={icons.smartphone}>Guest data stays on this device.</InfoBox>
       </ScrollView>
     </View>
   );

@@ -1,12 +1,41 @@
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { Budget, categoryName, Transaction as TransactionData } from '../src/data';
+import { formatDayMonth, formatEurShort, formatHours, toHours } from '../src/format';
 import { styles } from '../src/styles';
+import { categoryIcons, fallbackCategoryIcon, icons } from './icons';
+import { LocalIcon } from './LocalIcon';
 
-export function Transaction({ name, detail, amount, hours }: { name: string; detail: string; amount: string; hours: string }) {
+type TransactionProps = {
+  transaction: TransactionData;
+  budget: Budget;
+  hourlyRate: number | null;
+};
+
+export function Transaction({ transaction, budget, hourlyRate }: TransactionProps) {
+  const income = transaction.type === 'income';
+  const category = categoryName(budget, transaction.categoryId);
+  const name = transaction.note || (income ? 'Extra income' : category);
+  const icon = (transaction.categoryId && categoryIcons[transaction.categoryId]) || fallbackCategoryIcon;
+  const color = income ? styles.incomeText : styles.expenseText;
+
   return (
-    <View style={styles.transaction}>
-      <View style={styles.transactionIcon}><Text>▣</Text></View>
-      <View style={styles.transactionMain}><Text style={styles.transactionName}>{name}</Text><Text style={styles.mutedTiny}>{detail}</Text></View>
-      <View style={styles.transactionAmount}><Text style={styles.transactionName}>{amount}</Text><Text style={styles.mutedTiny}>{hours}</Text></View>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${category}, ${income ? 'plus' : 'minus'} ${formatEurShort(transaction.amount)}`}
+      onPress={() => router.push({ pathname: '/edit-expense/[id]', params: { id: transaction.id } })}
+      style={({ pressed }) => [styles.transaction, pressed && styles.pressed]}
+    >
+      <View style={styles.transactionIcon}><LocalIcon source={icon} size={17} /></View>
+      <View style={styles.transactionMain}>
+        <Text style={styles.transactionName} numberOfLines={1}>{name}</Text>
+        <Text style={styles.mutedTiny}>{category} · {formatDayMonth(transaction.date)}</Text>
+      </View>
+      <View style={styles.transactionAmount}>
+        <Text style={[styles.transactionHours, color]}>{formatHours(toHours(transaction.amount, hourlyRate))}h work</Text>
+        <Text style={[styles.transactionEur, color]}>{income ? '+' : '-'}{formatEurShort(transaction.amount)}</Text>
+      </View>
+      <LocalIcon source={icons.chevronRight} size={16} />
+    </Pressable>
   );
 }

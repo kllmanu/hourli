@@ -1,8 +1,76 @@
 import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
-import { BottomNav } from '../../components';
+import { router } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+import { AppBar, BottomNav, Button } from '../../components';
+import { useAppData } from '../../src/data';
+import { formatEur, formatHours, formatToday, toHours } from '../../src/format';
 import { styles } from '../../src/styles';
 
+function progressColor(ratio: number) {
+  if (ratio >= 0.75) return '#34c759';
+  if (ratio >= 0.4) return '#ff8d28';
+  return '#ff383c';
+}
+
 export default function SavingsScreen() {
-  return <View style={styles.container}><StatusBar style="dark" /><View style={styles.appBar}><Text style={styles.title}>Savings</Text></View><View style={styles.formContent}><Text style={styles.hero}>Savings goals</Text><Text style={styles.introCopy}>Track what you are putting aside for later.</Text></View><BottomNav /></View>;
+  const data = useAppData();
+  const goals = data?.goals ?? [];
+  const rate = data?.hourlyRate ?? null;
+  const saved = goals.reduce((sum, goal) => sum + goal.saved, 0);
+  const toSave = goals.reduce((sum, goal) => sum + Math.max(goal.target - goal.saved, 0), 0);
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="dark" />
+      <AppBar title="Savings" date={formatToday()} />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent}>
+        <View style={styles.storageStatus}>
+          <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
+          <Text accessibilityRole="link" style={styles.linkStrong} onPress={() => router.push('/sign-up')}>Back up</Text>
+        </View>
+        <View style={styles.totalCard}>
+          <Text style={styles.cardLabel}>Total saved</Text>
+          <View style={styles.balanceRow}>
+            <Text style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>{formatHours(toHours(saved, rate))} h work</Text>
+            <Text style={styles.work}>{formatEur(saved)}</Text>
+          </View>
+          <Text style={styles.mutedSmall}>
+            Across {goals.length} {goals.length === 1 ? 'goal' : 'goals'} · {formatHours(toHours(toSave, rate))} hours left to save
+          </Text>
+        </View>
+        <Button onPress={() => router.push('/add-savings')} disabled={goals.length === 0}>Add savings</Button>
+        <View style={styles.transactionHeading}>
+          <Text style={styles.sectionTitle}>Your goals</Text>
+          <Text style={styles.mutedSmall}>{goals.length} active</Text>
+        </View>
+        {goals.length === 0 ? (
+          <Text style={styles.emptyState}>No goals yet. Create one to start saving towards it.</Text>
+        ) : (
+          <View>
+            {goals.map((goal) => {
+              const ratio = goal.target > 0 ? Math.min(goal.saved / goal.target, 1) : 0;
+              return (
+                <View key={goal.id} style={styles.goal} accessibilityLabel={`${goal.name}, ${Math.round(ratio * 100)} percent saved`}>
+                  <View style={styles.impactRow}>
+                    <Text style={styles.goalName}>{goal.name}</Text>
+                    <Text style={styles.goalPercent}>{Math.round(ratio * 100)}%</Text>
+                  </View>
+                  <View style={styles.budgetTrack}>
+                    <View style={{ width: `${ratio * 100}%`, backgroundColor: progressColor(ratio) }} />
+                  </View>
+                  <View style={styles.impactRow}>
+                    <Text style={styles.goalAmount}>Hours {formatHours(toHours(goal.saved, rate))} / {formatHours(toHours(goal.target, rate))}</Text>
+                    <Text style={styles.mutedTiny}>{goal.note}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
+        <Button onPress={() => router.push('/create-goal')}>Create goal</Button>
+        <Text style={styles.mutedSmall}>Savings are tracked separately from your monthly spending budget.</Text>
+      </ScrollView>
+      <BottomNav />
+    </View>
+  );
 }
