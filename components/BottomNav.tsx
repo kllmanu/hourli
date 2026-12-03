@@ -11,9 +11,9 @@ export function BottomNav() {
   const navItems = [
     ['Home', icons.house, '/(tabs)/home'],
     ['Budgets', icons.budget, '/(tabs)/budget'],
-    ['Activity', icons.activity, '/(tabs)/activity'],
     ['Savings', icons.savings, '/(tabs)/savings'],
     ['Profile', icons.profile, '/(tabs)/profile'],
+    ['Calculator', icons.calculator, '/(tabs)/calculator'],
   ] as const;
 
   return (

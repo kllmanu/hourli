@@ -1,103 +1,57 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Animated, Easing, ScrollView, Text, View } from 'react-native';
-import { BottomNav } from '../../components';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { AppBar, BottomNav, BudgetCard, Button, Transaction } from '../../components';
+import { AllowanceCard } from '../../components/AllowanceCard';
+import { MonthSelector, startOfMonth } from '../../components/MonthSelector';
+import { daysLeftInMonth, inMonth, sumOf, useAppData } from '../../src/data';
+import { formatToday } from '../../src/format';
 import { styles } from '../../src/styles';
-import { getWorkProfile, WorkProfile } from '../../src/storage';
-import { BudgetCard } from '../../components/BudgetCard';
-import { ProfileCard } from '../../components/ProfileCard';
 
 export default function HomeScreen() {
-  const [profile, setProfile] = useState<WorkProfile | null>(null);
-  const [displayedSalary, setDisplayedSalary] = useState(0);
-  const amountAnimation = useRef(new Animated.Value(0)).current;
-  const barAnimation = useRef(new Animated.Value(0)).current;
-  const currentMonth = new Date().toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
+  const data = useAppData();
+  const [month, setMonth] = useState(startOfMonth);
 
-  useEffect(() => {
-    getWorkProfile()
-      .then(setProfile)
-      .catch(() => Alert.alert('Could not load your work profile', 'Your saved profile could not be opened.'));
-  }, []);
-
-  const salary = profile ? Number(profile.salary) : 0;
-  const hours = profile ? Number(profile.hours) : 0;
-  const remainingRatio = salary > 0 ? 1 : 0;
-  const remainingColor =
-    remainingRatio >= 0.5 ? '#1f8a4c' : remainingRatio >= 0.2 ? '#c58a00' : '#c53b3b';
-
-  useEffect(() => {
-    if (!profile) return;
-
-    setDisplayedSalary(0);
-    amountAnimation.stopAnimation();
-    amountAnimation.setValue(0);
-    barAnimation.stopAnimation();
-    barAnimation.setValue(0);
-
-    let cancelled = false;
-    let frame: number | null = null;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduceMotion) => {
-        if (cancelled) return;
-        if (reduceMotion) {
-          setDisplayedSalary(salary);
-          amountAnimation.setValue(salary);
-          barAnimation.setValue(1);
-          return;
-        }
-
-        frame = requestAnimationFrame(() => {
-          const amountListener = amountAnimation.addListener(({ value }) => {
-            setDisplayedSalary(Math.round(value));
-          });
-          Animated.parallel([
-            Animated.timing(amountAnimation, {
-              toValue: salary,
-              duration: 1000,
-              easing: Easing.out(Easing.sin),
-              useNativeDriver: false,
-            }),
-            Animated.timing(barAnimation, {
-              toValue: remainingRatio,
-              duration: 1500,
-              easing: Easing.out(Easing.sin),
-              useNativeDriver: false,
-            }),
-          ]).start(() => amountAnimation.removeListener(amountListener));
-        });
-
-      })
-      .catch(() => {
-        barAnimation.setValue(remainingRatio);
-      });
-
-    return () => {
-      cancelled = true;
-      if (frame !== null) cancelAnimationFrame(frame);
-      amountAnimation.stopAnimation();
-      barAnimation.stopAnimation();
-    };
-  }, [amountAnimation, barAnimation, profile, remainingRatio, salary]);
+  const monthTransactions = data ? inMonth(data.transactions, month) : [];
+  const income = sumOf(monthTransactions, 'income');
+  const spent = sumOf(monthTransactions, 'expense');
+  const limit = (data?.monthlyBudget ?? 0) + income;
+  const daysLeft = daysLeftInMonth(month);
 
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      <View style={styles.appBar}><Text style={styles.title}>Overview</Text></View>
+      <AppBar title="Overview" date={formatToday()} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent}>
-        <Text style={styles.month}>{currentMonth}</Text>
-        <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
-        <ProfileCard salary={salary} hours={hours} />
-        <BudgetCard
-          salary={salary}
-          hours={hours}
-          displayedSalary={displayedSalary}
-          barAnimation={barAnimation}
-          remainingColor={remainingColor}
-        />
+        <MonthSelector month={month} onChange={setMonth} action={{ label: 'Edit budget', onPress: () => router.navigate('/(tabs)/budget') }} />
+        <View style={styles.storageStatus}>
+          <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
+          <Text accessibilityRole="link" style={styles.linkStrong} onPress={() => router.push('/sign-up')}>Back up</Text>
+        </View>
+        {data && (
+          <>
+            <BudgetCard label="Money left this month" limitLabel="Monthly budget" limit={limit} spent={spent} hourlyRate={data.hourlyRate} />
+            {daysLeft !== null && (
+              <AllowanceCard left={limit - spent} daysLeft={daysLeft} hourlyRate={data.hourlyRate} note="Assumes no other planned expenses." />
+            )}
+            <Button onPress={() => router.push('/add-income')}>Add extra income</Button>
+            <Button onPress={() => router.push('/add-expense')}>Add expense</Button>
+            <View style={styles.transactions}>
+              <View style={styles.transactionHeading}>
+                <Text style={styles.sectionTitle}>Recent transactions</Text>
+                <Text accessibilityRole="link" style={styles.linkStrong} onPress={() => router.push('/transactions')}>View all</Text>
+              </View>
+              {monthTransactions.length === 0 ? (
+                <Text style={styles.emptyState}>No transactions this month yet.</Text>
+              ) : (
+                monthTransactions.slice(0, 3).map((transaction) => (
+                  <Transaction key={transaction.id} transaction={transaction} budget={data.budget} hourlyRate={data.hourlyRate} />
+                ))
+              )}
+            </View>
+          </>
+        )}
       </ScrollView>
       <BottomNav />
     </View>

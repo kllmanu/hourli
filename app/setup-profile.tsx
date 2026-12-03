@@ -34,7 +34,7 @@ export default function ProfileScreen() {
     setSaving(true);
     try {
       await saveWorkProfile({ salary, hours });
-      router.replace({ pathname: '/(tabs)/home', params: { salary, hours } });
+      router.replace('/(tabs)/home');
     } catch {
       Alert.alert('Could not save your work profile', 'Please try again.');
       setSaving(false);

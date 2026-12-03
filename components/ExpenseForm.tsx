@@ -1,0 +1,121 @@
+import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, Text, TextInput, View } from 'react-native';
+import { createId, inMonth, saveTransaction, sumOf, Transaction, TransactionType, useAppData } from '../src/data';
+import { formatEur, formatHours, fromDateKey, parseAmount, toDateKey, toHours } from '../src/format';
+import { styles } from '../src/styles';
+import { AppBar, goBack } from './AppBar';
+import { Button } from './Button';
+import { DateField } from './DateField';
+import { Field } from './Field';
+import { HourBlocks } from './HourBlocks';
+import { icons } from './icons';
+import { SelectField } from './SelectField';
+
+type ExpenseFormProps = {
+  type: TransactionType;
+  existing?: Transaction;
+  initialCategoryId?: string;
+};
+
+export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormProps) {
+  const data = useAppData();
+  const income = type === 'income';
+  const [amount, setAmount] = useState(existing ? existing.amount.toFixed(2) : '');
+  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? initialCategoryId ?? 'food');
+  const [date, setDate] = useState(existing?.date ?? toDateKey(new Date()));
+  const [note, setNote] = useState(existing?.note ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const value = parseAmount(amount);
+  const hourlyRate = data?.hourlyRate ?? null;
+  const hours = toHours(value, hourlyRate);
+  const noun = income ? 'income' : 'expense';
+  const title = existing ? `Edit ${noun}` : income ? 'Add extra income' : 'Add expense';
+
+  // Budget impact for the month of the chosen date, leaving out the transaction being edited.
+  const others = data ? inMonth(data.transactions, fromDateKey(date)).filter((item) => item.id !== existing?.id) : [];
+  const monthLeft = (data?.monthlyBudget ?? 0) + sumOf(others, 'income') - sumOf(others, 'expense') + (income ? value : -value);
+  const category = data?.budget.categories.find((item) => item.id === categoryId);
+  const categorySpent = sumOf(others.filter((item) => item.categoryId === categoryId), 'expense');
+  const categoryLeft = (category?.limit ?? 0) - categorySpent - value;
+
+  const save = async () => {
+    if (!value || saving) return;
+    setSaving(true);
+    try {
+      await saveTransaction({ id: existing?.id ?? createId(), type, amount: value, categoryId: income ? null : categoryId, date, note: note.trim() });
+      goBack();
+    } catch {
+      setError('Could not save. Please try again.');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="dark" />
+      <AppBar title={title} back right={{ label: 'Cancel', onPress: goBack }} />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
+        <Field label="Amount" value={amount} onChangeText={setAmount} suffix="EUR" placeholder="0.00" />
+        <View style={styles.workCostPreview}>
+          <View style={styles.conversion}>
+            <Text style={styles.conversionLabel}>{existing ? 'Time you worked' : income ? 'This income equals' : 'This expense costs'}</Text>
+            <Text style={styles.conversionHours}>≈ {formatHours(hours)} h{existing ? '' : ' work'}</Text>
+          </View>
+          {hourlyRate === null ? (
+            <Text style={styles.mutedSmall}>Set up your work profile in Profile to see work time.</Text>
+          ) : (
+            <HourBlocks hours={hours} />
+          )}
+        </View>
+        {!income && data && (
+          <SelectField
+            label="Category"
+            value={categoryId}
+            options={data.budget.categories.map((item) => ({ value: item.id, label: item.name }))}
+            onChange={setCategoryId}
+          />
+        )}
+        <DateField label="Date" value={date} onChange={setDate} />
+        <View style={styles.fieldGroup}>
+          <Text style={styles.fieldLabel}>{income ? 'Source or note (optional)' : 'Merchant or note (optional)'}</Text>
+          <View style={styles.inputBox}>
+            <TextInput value={note} onChangeText={setNote} placeholder={income ? 'e.g. Side job' : 'e.g. Weekly groceries'} placeholderTextColor="#b8b8b8" style={styles.input} accessibilityLabel="Note" />
+          </View>
+        </View>
+        {data && (
+          <View style={styles.budgetImpact}>
+            <Text style={styles.fieldLabel}>After this {noun}</Text>
+            {!income && category && category.limit > 0 && (
+              <View style={styles.impactRow}>
+                <Text style={styles.mutedSmall}>{category.name} left</Text>
+                <Text style={styles.impactValue}>Hours {formatHours(toHours(categoryLeft, hourlyRate))} · {formatEur(categoryLeft)}</Text>
+              </View>
+            )}
+            <View style={styles.impactRow}>
+              <Text style={styles.mutedSmall}>Month left</Text>
+              <Text style={styles.impactValue}>Hours {formatHours(toHours(monthLeft, hourlyRate))} · {formatEur(monthLeft)}</Text>
+            </View>
+            {hourlyRate !== null && <Text style={styles.mutedTiny}>Based on your rate of {formatEur(hourlyRate, 2)} / h.</Text>}
+          </View>
+        )}
+        <Button onPress={save} disabled={!value || saving}>{existing ? 'Save changes' : `Save ${noun}`}</Button>
+        {error !== '' && <Text style={styles.errorText}>{error}</Text>}
+        {existing ? (
+          <>
+            <View style={styles.divider} />
+            <Button secondary icon={icons.trash} onPress={() => router.push({ pathname: '/delete-expense/[id]', params: { id: existing.id } })}>
+              {`Delete ${noun}`}
+            </Button>
+            <Text style={styles.centerNote}>You’ll be asked to confirm before deleting.</Text>
+          </>
+        ) : (
+          <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
