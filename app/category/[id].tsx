@@ -1,26 +1,41 @@
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 import { AppBar, BottomNav, BudgetCard, Button, Field, Transaction } from '../../components';
 import { AllowanceCard } from '../../components/AllowanceCard';
+import { FormScrollView } from '../../components/FormScrollView';
+import { LoadError } from '../../components/LoadError';
 import { startOfMonth } from '../../components/MonthSelector';
-import { daysLeftInMonth, inMonth, saveBudget, sumOf, useAppData } from '../../src/data';
+import { AppData, Category, daysLeftInMonth, inMonth, sumOf } from '../../src/data';
 import { formatMonth, parseAmount } from '../../src/format';
+import { useAppData } from '../../src/hooks/useAppData';
+import { setCategoryLimit } from '../../src/store/repository';
 import { styles } from '../../src/styles';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const data = useAppData();
-  const [limit, setLimit] = useState('');
-  const [message, setMessage] = useState('');
+  const { data, error, reload } = useAppData();
   const category = data?.budget.categories.find((item) => item.id === id);
 
-  useEffect(() => {
-    if (category) setLimit(category.limit > 0 ? category.limit.toFixed(2) : '');
-  }, [category]);
+  if (error) return <LoadError title="Category" back onRetry={reload} />;
+  if (!data || !category) {
+    return (
+      <View style={styles.container}>
+        <AppBar title="Category" back />
+      </View>
+    );
+  }
 
-  if (!data || !category) return <View style={styles.container}><AppBar title="Category" back /></View>;
+  // Re-created only when the saved limit changed, so the reload on focus keeps an unsaved limit.
+  return <CategoryDetail key={`${category.id}|${category.limit}`} data={data} category={category} />;
+}
+
+function CategoryDetail({ data, category }: { data: AppData; category: Category }) {
+  const id = category.id;
+  const [limit, setLimit] = useState(category.limit > 0 ? category.limit.toFixed(2) : '');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
 
   const month = startOfMonth();
   const transactions = inMonth(data.transactions, month).filter((item) => item.categoryId === id);
@@ -30,12 +45,16 @@ export default function CategoryScreen() {
   const name = category.name;
 
   const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    setMessage('');
     try {
-      const categories = data.budget.categories.map((item) => (item.id === id ? { ...item, limit: parseAmount(limit) } : item));
-      await saveBudget({ ...data.budget, categories });
+      await setCategoryLimit(id, parseAmount(limit));
       setMessage('Category budget saved.');
     } catch {
       setMessage('Could not save. Please try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -43,9 +62,17 @@ export default function CategoryScreen() {
     <View style={styles.container}>
       <StatusBar style="dark" />
       <AppBar title={name} back />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent} keyboardShouldPersistTaps="handled">
-        <Text style={styles.mutedSmallLarge}>{formatMonth(month)} · {recordedDays} {recordedDays === 1 ? 'day' : 'days'} recorded</Text>
-        <BudgetCard label={`${name} budget left`} limitLabel="Category limit" limit={category.limit} spent={spent} hourlyRate={data.hourlyRate} />
+      <FormScrollView contentContainerStyle={styles.dashboardContent}>
+        <Text style={styles.mutedSmallLarge}>
+          {formatMonth(month)} · {recordedDays} {recordedDays === 1 ? 'day' : 'days'} recorded
+        </Text>
+        <BudgetCard
+          label={`${name} budget left`}
+          limitLabel="Category limit"
+          limit={category.limit}
+          spent={spent}
+          hourlyRate={data.hourlyRate}
+        />
         <AllowanceCard
           title={name}
           left={category.limit - spent}
@@ -53,21 +80,41 @@ export default function CategoryScreen() {
           hourlyRate={data.hourlyRate}
           note="This is part of your overall daily allowance."
         />
-        <Field label={`Monthly ${name.toLowerCase()} limit`} value={limit} onChangeText={setLimit} suffix="EUR" placeholder="0.00" />
-        <Button secondary onPress={save}>Save category budget</Button>
-        {message !== '' && <Text style={styles.centerNote}>{message}</Text>}
+        <Field
+          label={`Monthly ${name.toLowerCase()} limit`}
+          value={limit}
+          onChangeText={setLimit}
+          suffix="EUR"
+          placeholder="0.00"
+        />
+        <Button secondary onPress={save} disabled={saving}>
+          {saving ? 'Saving…' : 'Save category budget'}
+        </Button>
+        {message !== '' && (
+          <Text style={styles.centerNote} accessibilityLiveRegion="polite">
+            {message}
+          </Text>
+        )}
         <View style={styles.transactions}>
           <View style={styles.transactionHeading}>
             <Text style={styles.sectionTitle}>{name} transactions</Text>
-            <Text accessibilityRole="link" style={styles.linkStrong} onPress={() => router.push({ pathname: '/add-expense', params: { category: id } })}>Add expense</Text>
+            <Text
+              accessibilityRole="link"
+              style={styles.linkStrong}
+              onPress={() => router.push({ pathname: '/add-expense', params: { category: id } })}
+            >
+              Add expense
+            </Text>
           </View>
           {transactions.length === 0 ? (
             <Text style={styles.emptyState}>No {name.toLowerCase()} expenses this month.</Text>
           ) : (
-            transactions.map((item) => <Transaction key={item.id} transaction={item} budget={data.budget} hourlyRate={data.hourlyRate} />)
+            transactions.map((item) => (
+              <Transaction key={item.id} transaction={item} budget={data.budget} hourlyRate={data.hourlyRate} />
+            ))
           )}
         </View>
-      </ScrollView>
+      </FormScrollView>
       <BottomNav />
     </View>
   );

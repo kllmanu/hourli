@@ -7,7 +7,15 @@ import { LocalIcon } from './LocalIcon';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
-export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function DateField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const date = fromDateKey(value);
@@ -37,16 +45,30 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       {open && (
         <View style={styles.calendar}>
           <View style={styles.calendarHeader}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setVisibleMonth(new Date(year, month - 1, 1))} hitSlop={10}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+              onPress={() => setVisibleMonth(new Date(year, month - 1, 1))}
+              hitSlop={10}
+            >
               <Text style={styles.month}>‹</Text>
             </Pressable>
             <Text style={styles.calendarTitle}>{formatMonth(visibleMonth)}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => setVisibleMonth(new Date(year, month + 1, 1))} hitSlop={10}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+              onPress={() => setVisibleMonth(new Date(year, month + 1, 1))}
+              hitSlop={10}
+            >
               <Text style={styles.month}>›</Text>
             </Pressable>
           </View>
           <View style={styles.calendarGrid}>
-            {WEEKDAYS.map((day) => <Text key={day} style={styles.calendarWeekday}>{day}</Text>)}
+            {WEEKDAYS.map((day) => (
+              <Text key={day} style={styles.calendarWeekday}>
+                {day}
+              </Text>
+            ))}
             {cells.map((day, index) => {
               if (day === null) return <View key={`blank-${index}`} style={styles.calendarCell} />;
               const key = toDateKey(new Date(year, month, day));
@@ -63,7 +85,15 @@ export function DateField({ label, value, onChange }: { label: string; value: st
                   }}
                   style={[styles.calendarCell, selected && styles.calendarCellSelected]}
                 >
-                  <Text style={[styles.calendarDay, key === today && styles.calendarToday, selected && styles.calendarDaySelected]}>{day}</Text>
+                  <Text
+                    style={[
+                      styles.calendarDay,
+                      key === today && styles.calendarToday,
+                      selected && styles.calendarDaySelected,
+                    ]}
+                  >
+                    {day}
+                  </Text>
                 </Pressable>
               );
             })}

@@ -13,7 +13,12 @@ export function MonthSelector({ month, onChange, action }: MonthSelectorProps) {
   return (
     <View style={styles.monthSelector}>
       <View style={styles.monthStepper}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => shift(-1)} hitSlop={12}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Previous month"
+          onPress={() => shift(-1)}
+          hitSlop={12}
+        >
           <Text style={styles.month}>‹</Text>
         </Pressable>
         <Text style={styles.month}>{formatMonth(month)}</Text>
@@ -21,7 +26,11 @@ export function MonthSelector({ month, onChange, action }: MonthSelectorProps) {
           <Text style={styles.month}>›</Text>
         </Pressable>
       </View>
-      {action && <Text accessibilityRole="link" style={styles.link} onPress={action.onPress}>{action.label}</Text>}
+      {action && (
+        <Text accessibilityRole="link" style={styles.link} onPress={action.onPress}>
+          {action.label}
+        </Text>
+      )}
     </View>
   );
 }

@@ -25,7 +25,11 @@ export function Keypad({ onPress }: { onPress: (key: KeypadKey) => void }) {
               onPress={() => onPress(key)}
               style={({ pressed }) => [styles.keypadKey, pressed && styles.keypadKeyPressed]}
             >
-              {key === 'delete' ? <LocalIcon source={icons.delete} size={24} /> : <Text style={styles.keypadLabel}>{key}</Text>}
+              {key === 'delete' ? (
+                <LocalIcon source={icons.delete} size={24} />
+              ) : (
+                <Text style={styles.keypadLabel}>{key}</Text>
+              )}
             </Pressable>
           ))}
         </View>

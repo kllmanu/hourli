@@ -1,11 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { getWorkProfile, WorkProfile } from './storage';
+// Domain types and pure helpers. No React and no storage access here, so everything is easy to unit-test.
 
-const TRANSACTIONS_KEY = '@hourli/transactions';
-const BUDGET_KEY = '@hourli/budget';
-const GOALS_KEY = '@hourli/savings-goals';
+export type WorkProfile = {
+  salary: string;
+  hours: string;
+};
 
 export type TransactionType = 'expense' | 'income';
 
@@ -28,7 +26,17 @@ export type Budget = {
 
 export type SavingsGoal = { id: string; name: string; target: number; saved: number; note: string };
 
-export const DEFAULT_CATEGORIES: Category[] = [
+export type AppData = {
+  profile: WorkProfile | null;
+  transactions: Transaction[];
+  budget: Budget;
+  goals: SavingsGoal[];
+  hourlyRate: number | null;
+  // The base monthly budget in EUR: the saved total, or the salary when no total is set.
+  monthlyBudget: number;
+};
+
+const DEFAULT_CATEGORIES: readonly Readonly<Category>[] = [
   { id: 'housing', name: 'Housing', limit: 0 },
   { id: 'food', name: 'Food', limit: 0 },
   { id: 'transport', name: 'Transport', limit: 0 },
@@ -37,91 +45,36 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'other', name: 'Other', limit: 0 },
 ];
 
-async function readJson<T>(key: string, fallback: T): Promise<T> {
-  const stored = await AsyncStorage.getItem(key);
-  if (!stored) return fallback;
-  try {
-    return JSON.parse(stored) as T;
-  } catch {
-    return fallback;
-  }
+// Returns fresh copies so callers can never change the shared defaults.
+export function defaultBudget(): Budget {
+  return { total: null, categories: DEFAULT_CATEGORIES.map((item) => ({ ...item })) };
 }
 
 export function createId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function getTransactions() {
-  return readJson<Transaction[]>(TRANSACTIONS_KEY, []);
+export function hourlyRateOf(profile: WorkProfile | null) {
+  const salary = profile ? Number(profile.salary) : 0;
+  const hours = profile ? Number(profile.hours) : 0;
+  return salary > 0 && hours > 0 ? salary / hours : null;
 }
 
-export async function saveTransaction(transaction: Transaction) {
-  const transactions = await getTransactions();
-  const index = transactions.findIndex((item) => item.id === transaction.id);
-  if (index === -1) transactions.push(transaction);
-  else transactions[index] = transaction;
-  await AsyncStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
-}
-
-export async function deleteTransaction(id: string) {
-  const transactions = await getTransactions();
-  await AsyncStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions.filter((item) => item.id !== id)));
-}
-
-export function getBudget() {
-  return readJson<Budget>(BUDGET_KEY, { total: null, categories: DEFAULT_CATEGORIES });
-}
-
-export async function saveBudget(budget: Budget) {
-  await AsyncStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
-}
-
-export function getGoals() {
-  return readJson<SavingsGoal[]>(GOALS_KEY, []);
-}
-
-export async function saveGoals(goals: SavingsGoal[]) {
-  await AsyncStorage.setItem(GOALS_KEY, JSON.stringify(goals));
-}
-
-export type AppData = {
-  profile: WorkProfile | null;
-  transactions: Transaction[];
-  budget: Budget;
-  goals: SavingsGoal[];
-  hourlyRate: number | null;
-  monthlyBudget: number;
-};
-
-// Reloads everything whenever the screen gains focus, so edits made on other screens show up after navigating back.
-export function useAppData() {
-  const [data, setData] = useState<AppData | null>(null);
-
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      Promise.all([getWorkProfile(), getTransactions(), getBudget(), getGoals()])
-        .then(([profile, transactions, budget, goals]) => {
-          if (!active) return;
-          const salary = profile ? Number(profile.salary) : 0;
-          const hours = profile ? Number(profile.hours) : 0;
-          setData({
-            profile,
-            transactions,
-            budget,
-            goals,
-            hourlyRate: salary > 0 && hours > 0 ? salary / hours : null,
-            monthlyBudget: budget.total ?? salary,
-          });
-        })
-        .catch(() => active && setData(null));
-      return () => {
-        active = false;
-      };
-    }, []),
-  );
-
-  return data;
+export function toAppData(
+  profile: WorkProfile | null,
+  transactions: Transaction[],
+  budget: Budget,
+  goals: SavingsGoal[],
+): AppData {
+  const salary = profile ? Number(profile.salary) || 0 : 0;
+  return {
+    profile,
+    transactions,
+    budget,
+    goals,
+    hourlyRate: hourlyRateOf(profile),
+    monthlyBudget: budget.total ?? salary,
+  };
 }
 
 export function monthKey(date: Date) {
@@ -130,7 +83,9 @@ export function monthKey(date: Date) {
 
 export function inMonth(transactions: Transaction[], month: Date) {
   const key = monthKey(month);
-  return transactions.filter((item) => item.date.startsWith(key)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return transactions
+    .filter((item) => item.date.startsWith(key))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 export function sumOf(transactions: Transaction[], type: TransactionType) {
@@ -138,8 +93,7 @@ export function sumOf(transactions: Transaction[], type: TransactionType) {
 }
 
 // Days left in the month including today; null when the month is not the current one.
-export function daysLeftInMonth(month: Date) {
-  const today = new Date();
+export function daysLeftInMonth(month: Date, today = new Date()) {
   if (monthKey(today) !== monthKey(month)) return null;
   const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   return lastDay - today.getDate() + 1;

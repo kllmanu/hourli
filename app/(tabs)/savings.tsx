@@ -2,22 +2,32 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { AppBar, BottomNav, Button } from '../../components';
-import { useAppData } from '../../src/data';
+import { LoadError } from '../../components/LoadError';
+import { useAppData } from '../../src/hooks/useAppData';
 import { formatEur, formatHours, formatToday, toHours } from '../../src/format';
 import { styles } from '../../src/styles';
+import { colors } from '../../src/theme';
 
 function progressColor(ratio: number) {
-  if (ratio >= 0.75) return '#34c759';
-  if (ratio >= 0.4) return '#ff8d28';
-  return '#ff383c';
+  if (ratio >= 0.75) return colors.success;
+  if (ratio >= 0.4) return colors.warning;
+  return colors.danger;
 }
 
 export default function SavingsScreen() {
-  const data = useAppData();
+  const { data, error, reload } = useAppData();
   const goals = data?.goals ?? [];
   const rate = data?.hourlyRate ?? null;
   const saved = goals.reduce((sum, goal) => sum + goal.saved, 0);
   const toSave = goals.reduce((sum, goal) => sum + Math.max(goal.target - goal.saved, 0), 0);
+
+  if (error) {
+    return (
+      <LoadError title="Savings" onRetry={reload}>
+        <BottomNav />
+      </LoadError>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -32,14 +42,19 @@ export default function SavingsScreen() {
         <View style={styles.totalCard}>
           <Text style={styles.cardLabel}>Total saved</Text>
           <View style={styles.balanceRow}>
-            <Text style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>{formatHours(toHours(saved, rate))} h work</Text>
+            <Text style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
+              {formatHours(toHours(saved, rate))} h work
+            </Text>
             <Text style={styles.work}>{formatEur(saved)}</Text>
           </View>
           <Text style={styles.mutedSmall}>
-            Across {goals.length} {goals.length === 1 ? 'goal' : 'goals'} · {formatHours(toHours(toSave, rate))} hours left to save
+            Across {goals.length} {goals.length === 1 ? 'goal' : 'goals'} · {formatHours(toHours(toSave, rate))} hours
+            left to save
           </Text>
         </View>
-        <Button onPress={() => router.push('/add-savings')} disabled={goals.length === 0}>Add savings</Button>
+        <Button onPress={() => router.push('/add-savings')} disabled={goals.length === 0}>
+          Add savings
+        </Button>
         <View style={styles.transactionHeading}>
           <Text style={styles.sectionTitle}>Your goals</Text>
           <Text style={styles.mutedSmall}>{goals.length} active</Text>
@@ -50,17 +65,32 @@ export default function SavingsScreen() {
           <View>
             {goals.map((goal) => {
               const ratio = goal.target > 0 ? Math.min(goal.saved / goal.target, 1) : 0;
+              const percent = Math.round(ratio * 100);
+              // Status in words as well as colour, so it does not rely on colour alone.
+              const status =
+                ratio >= 1 ? 'Reached' : ratio >= 0.75 ? 'Almost there' : ratio >= 0.4 ? 'On the way' : 'Just started';
               return (
-                <View key={goal.id} style={styles.goal} accessibilityLabel={`${goal.name}, ${Math.round(ratio * 100)} percent saved`}>
+                <View
+                  key={goal.id}
+                  style={styles.goal}
+                  accessible
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={`${goal.name}, ${percent} percent saved, ${status.toLowerCase()}`}
+                  accessibilityValue={{ min: 0, max: 100, now: percent }}
+                >
                   <View style={styles.impactRow}>
                     <Text style={styles.goalName}>{goal.name}</Text>
-                    <Text style={styles.goalPercent}>{Math.round(ratio * 100)}%</Text>
+                    <Text style={styles.goalPercent}>
+                      {status} · {percent}%
+                    </Text>
                   </View>
                   <View style={styles.budgetTrack}>
                     <View style={{ width: `${ratio * 100}%`, backgroundColor: progressColor(ratio) }} />
                   </View>
                   <View style={styles.impactRow}>
-                    <Text style={styles.goalAmount}>Hours {formatHours(toHours(goal.saved, rate))} / {formatHours(toHours(goal.target, rate))}</Text>
+                    <Text style={styles.goalAmount}>
+                      Hours {formatHours(toHours(goal.saved, rate))} / {formatHours(toHours(goal.target, rate))}
+                    </Text>
                     <Text style={styles.mutedTiny}>{goal.note}</Text>
                   </View>
                 </View>

@@ -4,7 +4,6 @@ export { BudgetCard } from './BudgetCard';
 export { Button } from './Button';
 export { DateField } from './DateField';
 export { Field } from './Field';
-export { HourBlocks } from './HourBlocks';
 export { InfoBox } from './InfoBox';
 export { Keypad } from './Keypad';
 export { LocalIcon } from './LocalIcon';

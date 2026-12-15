@@ -1,7 +1,29 @@
-import { Stack } from 'expo-router';
+import { type ErrorBoundaryProps, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '../components';
+import { styles as appStyles } from '../src/styles';
+
+// Any screen that crashes while rendering ends up here instead of a blank screen.
+// https://docs.expo.dev/router/error-handling/
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={[styles.safeArea, styles.errorScreen]}>
+        <StatusBar style="dark" />
+        <View style={appStyles.formContent} accessibilityLiveRegion="polite">
+          <Text style={appStyles.sectionTitleLarge}>Something went wrong</Text>
+          <Text style={appStyles.introCopySmall}>
+            Hourli hit an unexpected problem on this screen. Your saved data is still on this device.
+          </Text>
+          {__DEV__ && <Text style={appStyles.mutedTiny}>{error.message}</Text>}
+          <Button onPress={retry}>Try again</Button>
+        </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
 
 export default function RootLayout() {
   const { width, height } = useWindowDimensions();
@@ -19,10 +41,7 @@ export default function RootLayout() {
             showPhoneFrame && { transform: [{ scale: frameScale }] },
           ]}
         >
-          <SafeAreaView
-            edges={['top']}
-            style={[styles.safeArea, showPhoneFrame && styles.phoneSafeArea]}
-          >
+          <SafeAreaView edges={['top']} style={[styles.safeArea, showPhoneFrame && styles.phoneSafeArea]}>
             <Stack screenOptions={{ headerShown: false }} />
           </SafeAreaView>
           {showPhoneFrame && (
@@ -71,6 +90,9 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  errorScreen: {
+    backgroundColor: '#fff',
   },
   phoneSafeArea: {
     paddingTop: 30,

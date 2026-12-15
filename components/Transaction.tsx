@@ -26,14 +26,25 @@ export function Transaction({ transaction, budget, hourlyRate }: TransactionProp
       onPress={() => router.push({ pathname: '/edit-expense/[id]', params: { id: transaction.id } })}
       style={({ pressed }) => [styles.transaction, pressed && styles.pressed]}
     >
-      <View style={styles.transactionIcon}><LocalIcon source={icon} size={17} /></View>
+      <View style={styles.transactionIcon}>
+        <LocalIcon source={icon} size={17} />
+      </View>
       <View style={styles.transactionMain}>
-        <Text style={styles.transactionName} numberOfLines={1}>{name}</Text>
-        <Text style={styles.mutedTiny}>{category} · {formatDayMonth(transaction.date)}</Text>
+        <Text style={styles.transactionName} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={styles.mutedTiny}>
+          {category} · {formatDayMonth(transaction.date)}
+        </Text>
       </View>
       <View style={styles.transactionAmount}>
-        <Text style={[styles.transactionHours, color]}>{formatHours(toHours(transaction.amount, hourlyRate))}h work</Text>
-        <Text style={[styles.transactionEur, color]}>{income ? '+' : '-'}{formatEurShort(transaction.amount)}</Text>
+        <Text style={[styles.transactionHours, color]}>
+          {formatHours(toHours(transaction.amount, hourlyRate))}h work
+        </Text>
+        <Text style={[styles.transactionEur, color]}>
+          {income ? '+' : '-'}
+          {formatEurShort(transaction.amount)}
+        </Text>
       </View>
       <LocalIcon source={icons.chevronRight} size={16} />
     </Pressable>

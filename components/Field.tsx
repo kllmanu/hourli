@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardTypeOptions, Pressable, Text, TextInput, View } from 'react-native';
 import { styles } from '../src/styles';
+import { colors } from '../src/theme';
 import { icons } from './icons';
 import { LocalIcon } from './LocalIcon';
 
@@ -16,7 +17,17 @@ type FieldProps = {
   autoCapitalize?: 'none' | 'sentences';
 };
 
-export function Field({ label, value, onChangeText, suffix, hint, placeholder, keyboardType = 'decimal-pad', secure = false, autoCapitalize }: FieldProps) {
+export function Field({
+  label,
+  value,
+  onChangeText,
+  suffix,
+  hint,
+  placeholder,
+  keyboardType = 'decimal-pad',
+  secure = false,
+  autoCapitalize,
+}: FieldProps) {
   const [hidden, setHidden] = useState(secure);
   return (
     <View style={styles.fieldGroup}>
@@ -27,7 +38,7 @@ export function Field({ label, value, onChangeText, suffix, hint, placeholder, k
           onChangeText={onChangeText}
           keyboardType={keyboardType}
           placeholder={placeholder}
-          placeholderTextColor="#b8b8b8"
+          placeholderTextColor={colors.placeholder}
           secureTextEntry={hidden}
           autoCapitalize={autoCapitalize}
           accessibilityLabel={label}
@@ -35,7 +46,12 @@ export function Field({ label, value, onChangeText, suffix, hint, placeholder, k
         />
         {suffix && <Text style={styles.inputSuffix}>{suffix}</Text>}
         {secure && (
-          <Pressable accessibilityRole="button" accessibilityLabel={hidden ? 'Show password' : 'Hide password'} onPress={() => setHidden(!hidden)} hitSlop={10}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            onPress={() => setHidden(!hidden)}
+            hitSlop={10}
+          >
             <LocalIcon source={icons.eye} size={18} />
           </Pressable>
         )}

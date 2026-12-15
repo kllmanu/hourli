@@ -1,16 +1,20 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
-import { createId, inMonth, saveTransaction, sumOf, Transaction, TransactionType, useAppData } from '../src/data';
+import { Text, TextInput, View } from 'react-native';
+import { createId, inMonth, sumOf, Transaction, TransactionType } from '../src/data';
 import { formatEur, formatHours, fromDateKey, parseAmount, toDateKey, toHours } from '../src/format';
+import { useAppData } from '../src/hooks/useAppData';
+import { saveTransaction } from '../src/store/repository';
 import { styles } from '../src/styles';
+import { colors } from '../src/theme';
 import { AppBar, goBack } from './AppBar';
 import { Button } from './Button';
 import { DateField } from './DateField';
 import { Field } from './Field';
-import { HourBlocks } from './HourBlocks';
+import { FormScrollView } from './FormScrollView';
 import { icons } from './icons';
+import { LoadError } from './LoadError';
 import { SelectField } from './SelectField';
 
 type ExpenseFormProps = {
@@ -20,7 +24,7 @@ type ExpenseFormProps = {
 };
 
 export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormProps) {
-  const data = useAppData();
+  const { data, error: loadError, reload } = useAppData();
   const income = type === 'income';
   const [amount, setAmount] = useState(existing ? existing.amount.toFixed(2) : '');
   const [categoryId, setCategoryId] = useState(existing?.categoryId ?? initialCategoryId ?? 'food');
@@ -37,16 +41,27 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
 
   // Budget impact for the month of the chosen date, leaving out the transaction being edited.
   const others = data ? inMonth(data.transactions, fromDateKey(date)).filter((item) => item.id !== existing?.id) : [];
-  const monthLeft = (data?.monthlyBudget ?? 0) + sumOf(others, 'income') - sumOf(others, 'expense') + (income ? value : -value);
+  const monthLeft =
+    (data?.monthlyBudget ?? 0) + sumOf(others, 'income') - sumOf(others, 'expense') + (income ? value : -value);
   const category = data?.budget.categories.find((item) => item.id === categoryId);
-  const categorySpent = sumOf(others.filter((item) => item.categoryId === categoryId), 'expense');
+  const categorySpent = sumOf(
+    others.filter((item) => item.categoryId === categoryId),
+    'expense',
+  );
   const categoryLeft = (category?.limit ?? 0) - categorySpent - value;
 
   const save = async () => {
     if (!value || saving) return;
     setSaving(true);
     try {
-      await saveTransaction({ id: existing?.id ?? createId(), type, amount: value, categoryId: income ? null : categoryId, date, note: note.trim() });
+      await saveTransaction({
+        id: existing?.id ?? createId(),
+        type,
+        amount: value,
+        categoryId: income ? null : categoryId,
+        date,
+        note: note.trim(),
+      });
       goBack();
     } catch {
       setError('Could not save. Please try again.');
@@ -54,21 +69,27 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
     }
   };
 
+  if (loadError) return <LoadError title={title} back onRetry={reload} />;
+
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
       <AppBar title={title} back right={{ label: 'Cancel', onPress: goBack }} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
+      <FormScrollView>
         <Field label="Amount" value={amount} onChangeText={setAmount} suffix="EUR" placeholder="0.00" />
         <View style={styles.workCostPreview}>
           <View style={styles.conversion}>
-            <Text style={styles.conversionLabel}>{existing ? 'Time you worked' : income ? 'This income equals' : 'This expense costs'}</Text>
-            <Text style={styles.conversionHours}>≈ {formatHours(hours)} h{existing ? '' : ' work'}</Text>
+            <Text style={styles.conversionLabel}>
+              {existing ? 'Time you worked' : income ? 'This income equals' : 'This expense costs'}
+            </Text>
+            <Text style={styles.conversionHours}>
+              ≈ {formatHours(hours)} h{existing ? '' : ' work'}
+            </Text>
           </View>
-          {hourlyRate === null ? (
-            <Text style={styles.mutedSmall}>Set up your work profile (icon at the top of Overview) to see work time.</Text>
-          ) : (
-            <HourBlocks hours={hours} />
+          {hourlyRate === null && (
+            <Text style={styles.mutedSmall}>
+              Set up your work profile (icon at the top of Overview) to see work time.
+            </Text>
           )}
         </View>
         {!income && data && (
@@ -83,7 +104,14 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel}>{income ? 'Source or note (optional)' : 'Merchant or note (optional)'}</Text>
           <View style={styles.inputBox}>
-            <TextInput value={note} onChangeText={setNote} placeholder={income ? 'e.g. Side job' : 'e.g. Weekly groceries'} placeholderTextColor="#b8b8b8" style={styles.input} accessibilityLabel="Note" />
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder={income ? 'e.g. Side job' : 'e.g. Weekly groceries'}
+              placeholderTextColor={colors.placeholder}
+              style={styles.input}
+              accessibilityLabel="Note"
+            />
           </View>
         </View>
         {data && (
@@ -92,22 +120,34 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
             {!income && category && category.limit > 0 && (
               <View style={styles.impactRow}>
                 <Text style={styles.mutedSmall}>{category.name} left</Text>
-                <Text style={styles.impactValue}>Hours {formatHours(toHours(categoryLeft, hourlyRate))} · {formatEur(categoryLeft)}</Text>
+                <Text style={styles.impactValue}>
+                  Hours {formatHours(toHours(categoryLeft, hourlyRate))} · {formatEur(categoryLeft)}
+                </Text>
               </View>
             )}
             <View style={styles.impactRow}>
               <Text style={styles.mutedSmall}>Month left</Text>
-              <Text style={styles.impactValue}>Hours {formatHours(toHours(monthLeft, hourlyRate))} · {formatEur(monthLeft)}</Text>
+              <Text style={styles.impactValue}>
+                Hours {formatHours(toHours(monthLeft, hourlyRate))} · {formatEur(monthLeft)}
+              </Text>
             </View>
-            {hourlyRate !== null && <Text style={styles.mutedTiny}>Based on your rate of {formatEur(hourlyRate, 2)} / h.</Text>}
+            {hourlyRate !== null && (
+              <Text style={styles.mutedTiny}>Based on your rate of {formatEur(hourlyRate, 2)} / h.</Text>
+            )}
           </View>
         )}
-        <Button onPress={save} disabled={!value || saving}>{existing ? 'Save changes' : `Save ${noun}`}</Button>
+        <Button onPress={save} disabled={!value || saving}>
+          {existing ? 'Save changes' : `Save ${noun}`}
+        </Button>
         {error !== '' && <Text style={styles.errorText}>{error}</Text>}
         {existing && (
           <>
             <View style={styles.divider} />
-            <Button secondary icon={icons.trash} onPress={() => router.push({ pathname: '/delete-expense/[id]', params: { id: existing.id } })}>
+            <Button
+              secondary
+              icon={icons.trash}
+              onPress={() => router.push({ pathname: '/delete-expense/[id]', params: { id: existing.id } })}
+            >
               {`Delete ${noun}`}
             </Button>
             <Text style={styles.centerNote}>You’ll be asked to confirm before deleting.</Text>
@@ -115,7 +155,7 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
         )}
         {/* Accounts are not available yet: hidden until sign-up works.
         {!existing && <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text>} */}
-      </ScrollView>
+      </FormScrollView>
     </View>
   );
 }

@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { useAppData } from '../src/data';
+import { useAppData } from '../src/hooks/useAppData';
 import { styles } from '../src/styles';
 import { AppBar, goBack } from './AppBar';
 import { Button } from './Button';
@@ -10,17 +10,16 @@ import { Field } from './Field';
 import { icons } from './icons';
 import { InfoBox } from './InfoBox';
 
-// Cloud accounts are not built yet: the form works, but submitting only explains that.
+// Cloud accounts are not built yet. The screens are not linked from the app; if they are opened anyway,
+// they say so before anything is entered and the primary action stays disabled.
 const COMING_SOON = 'Accounts and cloud backup are coming soon. Your data stays saved on this device.';
 
 export function AccountForm({ mode }: { mode: 'sign-up' | 'log-in' }) {
-  const data = useAppData();
+  const { data } = useAppData();
   const signUp = mode === 'sign-up';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [backup, setBackup] = useState(true);
-  const [message, setMessage] = useState('');
-  const valid = /\S+@\S+\.\S+/.test(email) && password.length >= 8;
   const expenses = data?.transactions.filter((item) => item.type === 'expense').length ?? 0;
 
   return (
@@ -29,14 +28,26 @@ export function AccountForm({ mode }: { mode: 'sign-up' | 'log-in' }) {
       <AppBar title={signUp ? 'Create account' : 'Log in'} back right={{ label: 'Not now', onPress: goBack }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
         <View style={styles.accountIntro}>
-          <Text style={styles.accountHeading}>{signUp ? 'Keep your budget, even on a new phone.' : 'Welcome back.'}</Text>
+          <Text style={styles.accountHeading}>
+            {signUp ? 'Keep your budget, even on a new phone.' : 'Welcome back.'}
+          </Text>
           <Text style={styles.introCopySmall}>
             {signUp
               ? 'An account is optional. Create one to back up your data and sync across devices.'
               : 'Log in to restore your backup and keep your devices in sync.'}
           </Text>
         </View>
-        <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="you@example.com" />
+        <Text style={styles.noticeText} accessibilityLiveRegion="polite">
+          {COMING_SOON}
+        </Text>
+        <Field
+          label="Email address"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          placeholder="you@example.com"
+        />
         <Field
           label="Password"
           value={password}
@@ -48,8 +59,15 @@ export function AccountForm({ mode }: { mode: 'sign-up' | 'log-in' }) {
         />
         {signUp && (
           <>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: backup }} onPress={() => setBackup(!backup)} style={styles.checkboxRow}>
-              <View style={[styles.checkbox, backup && styles.checkboxChecked]}>{backup && <Text style={styles.checkmark}>✓</Text>}</View>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: backup }}
+              onPress={() => setBackup(!backup)}
+              style={styles.checkboxRow}
+            >
+              <View style={[styles.checkbox, backup && styles.checkboxChecked]}>
+                {backup && <Text style={styles.checkmark}>✓</Text>}
+              </View>
               <View style={styles.infoCopy}>
                 <Text style={styles.infoTitleLarge}>Enable cloud backup & sync</Text>
                 <Text style={styles.mutedSmall}>Keep this phone and your account up to date.</Text>
@@ -61,13 +79,22 @@ export function AccountForm({ mode }: { mode: 'sign-up' | 'log-in' }) {
           </>
         )}
         <View style={styles.accountActions}>
-          <Button onPress={() => setMessage(COMING_SOON)} disabled={!valid}>{signUp ? 'Create account & back up' : 'Log in'}</Button>
-          {message !== '' && <Text style={styles.noticeText} accessibilityLiveRegion="polite">{message}</Text>}
-          {signUp && <Text style={styles.legalNote}>By creating an account, you agree to our Terms and Privacy Policy.</Text>}
-          <Text accessibilityRole="link" style={styles.linkCenter} onPress={() => router.replace(signUp ? '/log-in' : '/sign-up')}>
+          <Button onPress={() => {}} disabled>
+            {signUp ? 'Create account & back up' : 'Log in'}
+          </Button>
+          {signUp && (
+            <Text style={styles.legalNote}>By creating an account, you agree to our Terms and Privacy Policy.</Text>
+          )}
+          <Text
+            accessibilityRole="link"
+            style={styles.linkCenter}
+            onPress={() => router.replace(signUp ? '/log-in' : '/sign-up')}
+          >
             {signUp ? 'Already have an account? Log in' : 'New here? Create an account'}
           </Text>
-          <Button secondary onPress={goBack}>Continue without an account</Button>
+          <Button secondary onPress={goBack}>
+            Continue without an account
+          </Button>
         </View>
       </ScrollView>
     </View>

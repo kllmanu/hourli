@@ -17,7 +17,11 @@ export function Button({ children, onPress, secondary = false, disabled = false,
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [secondary ? styles.secondaryButton : styles.primaryButton, pressed && styles.pressed, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        secondary ? styles.secondaryButton : styles.primaryButton,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
       {icon && <LocalIcon source={icon} size={18} />}
       <Text style={secondary ? styles.secondaryButtonText : styles.primaryButtonText}>{children}</Text>

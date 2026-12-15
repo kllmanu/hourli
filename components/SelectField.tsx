@@ -41,7 +41,9 @@ export function SelectField({ label, value, options, onChange }: SelectFieldProp
               }}
               style={({ pressed }) => [styles.dropdownItem, pressed && styles.keypadKeyPressed]}
             >
-              <Text style={[styles.dropdownLabel, option.value === value && styles.dropdownLabelSelected]}>{option.label}</Text>
+              <Text style={[styles.dropdownLabel, option.value === value && styles.dropdownLabelSelected]}>
+                {option.label}
+              </Text>
             </Pressable>
           ))}
         </View>

@@ -20,11 +20,17 @@ export function AppBar({ title, back = false, right, date }: AppBarProps) {
           <LocalIcon source={icons.arrowLeft} size={22} />
         </Pressable>
       )}
-      <Text style={styles.title} numberOfLines={1}>{title}</Text>
+      <Text style={styles.title} numberOfLines={1}>
+        {title}
+      </Text>
       {date && <Text style={styles.date}>{date}</Text>}
       {right && (
         <Pressable accessibilityRole="button" accessibilityLabel={right.label} onPress={right.onPress} hitSlop={10}>
-          {right.icon ? <LocalIcon source={right.icon} size={24} /> : <Text style={styles.appBarAction}>{right.label}</Text>}
+          {right.icon ? (
+            <LocalIcon source={right.icon} size={24} />
+          ) : (
+            <Text style={styles.appBarAction}>{right.label}</Text>
+          )}
         </Pressable>
       )}
     </View>

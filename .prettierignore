@@ -1,0 +1,9 @@
+dist
+.expo
+node_modules
+package-lock.json
+.eas
+.claude
+AGENTS.md
+app.json
+tsconfig.json
