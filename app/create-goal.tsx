@@ -44,7 +44,8 @@ export default function CreateGoalScreen() {
         <Field label="Label (optional)" value={note} onChangeText={setNote} placeholder="e.g. Safety net" keyboardType="default" autoCapitalize="sentences" />
         <Button onPress={save} disabled={!valid}>Create goal</Button>
         {error !== '' && <Text style={styles.errorText}>{error}</Text>}
-        <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text>
+        {/* Accounts are not available yet: hidden until sign-up works.
+        <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text> */}
       </ScrollView>
     </View>
   );

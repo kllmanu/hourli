@@ -40,6 +40,8 @@ export default function BudgetScreen() {
   const allocated = categories.reduce((sum, item) => sum + limitOf(item), 0);
   const unallocated = total - allocated;
   const monthTransactions = inMonth(data.transactions, month);
+  // Same total as the Overview card: base budget plus this month's extra income.
+  const income = sumOf(monthTransactions, 'income');
 
   const addCategory = () => {
     const name = newCategory?.trim();
@@ -87,6 +89,18 @@ export default function BudgetScreen() {
           </View>
           <Text style={styles.mutedSmall}>{formatEur(total)} · This is your spending limit.</Text>
         </View>
+        {income > 0 && (
+          <View style={styles.allocationSummary}>
+            <View style={styles.impactRow}>
+              <Text style={styles.mutedSmall}>Extra income this month</Text>
+              <Text style={styles.goalAmount}>+ {formatEur(income)} · {formatHours(toHours(income, rate))} h</Text>
+            </View>
+            <View style={styles.impactRow}>
+              <Text style={styles.goalAmount}>Budget + extra income</Text>
+              <Text style={styles.impactValueStrong}>{formatEur(total + income)} · {formatHours(toHours(total + income, rate))} h</Text>
+            </View>
+          </View>
+        )}
         <View style={styles.transactionHeading}>
           <Text style={styles.sectionTitle}>Category allocations</Text>
           <Text accessibilityRole="button" style={styles.linkStrong} onPress={() => setNewCategory('')}>+ Add category</Text>

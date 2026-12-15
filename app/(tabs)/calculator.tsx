@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Text, useWindowDimensions, View } from 'react-native';
 import { BottomNav } from '../../components';
 import { Keypad, KeypadKey } from '../../components/Keypad';
@@ -10,6 +10,8 @@ import { getWorkProfile, WorkProfile } from '../../src/storage';
 const MAX_WHOLE_DIGITS = 7;
 // Below this height the intro copy is hidden and spacing tightens so the keypad fits without scrolling.
 const COMPACT_HEIGHT = 750;
+// After this pause the current price is shown as selected, and the next key starts a new price.
+const OVERWRITE_AFTER_MS = 10_000;
 
 function applyKey(price: string, key: KeypadKey) {
   if (key === 'delete') return price.slice(0, -1);
@@ -34,6 +36,8 @@ function formatWorkTime(hours: number) {
 export default function CalculatorScreen() {
   const [profile, setProfile] = useState<WorkProfile | null>(null);
   const [price, setPrice] = useState('');
+  const [selected, setSelected] = useState(false);
+  const [keyPresses, setKeyPresses] = useState(0);
   const compact = useWindowDimensions().height < COMPACT_HEIGHT;
 
   useFocusEffect(
@@ -43,6 +47,18 @@ export default function CalculatorScreen() {
         .catch(() => Alert.alert('Could not load your work profile', 'Your saved profile could not be opened.'));
     }, []),
   );
+
+  useEffect(() => {
+    if (!price) return;
+    const timer = setTimeout(() => setSelected(true), OVERWRITE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [price, keyPresses]);
+
+  const onKey = (key: KeypadKey) => {
+    setPrice((current) => (selected ? applyKey('', key) : applyKey(current, key)));
+    setSelected(false);
+    setKeyPresses((count) => count + 1);
+  };
 
   const salary = profile ? Number(profile.salary) : 0;
   const hours = profile ? Number(profile.hours) : 0;
@@ -62,7 +78,9 @@ export default function CalculatorScreen() {
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel}>Price of the item</Text>
           <View style={styles.inputBox} accessibilityLabel={`Price of the item, ${price || '0'} euros`}>
-            <Text style={[styles.input, !price && styles.inputPlaceholder]}>{price || '0.00'}</Text>
+            <Text style={[styles.input, !price && styles.inputPlaceholder]}>
+              <Text style={selected && styles.selectedText}>{price || '0.00'}</Text>
+            </Text>
             <Text style={styles.inputSuffix}>EUR</Text>
           </View>
         </View>
@@ -85,7 +103,7 @@ export default function CalculatorScreen() {
             </>
           )}
         </View>
-        <Keypad onPress={(key) => setPrice((current) => applyKey(current, key))} />
+        <Keypad onPress={onKey} />
       </View>
       <BottomNav />
     </View>

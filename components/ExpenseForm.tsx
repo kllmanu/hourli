@@ -66,7 +66,7 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
             <Text style={styles.conversionHours}>≈ {formatHours(hours)} h{existing ? '' : ' work'}</Text>
           </View>
           {hourlyRate === null ? (
-            <Text style={styles.mutedSmall}>Set up your work profile in Profile to see work time.</Text>
+            <Text style={styles.mutedSmall}>Set up your work profile (icon at the top of Overview) to see work time.</Text>
           ) : (
             <HourBlocks hours={hours} />
           )}
@@ -104,7 +104,7 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
         )}
         <Button onPress={save} disabled={!value || saving}>{existing ? 'Save changes' : `Save ${noun}`}</Button>
         {error !== '' && <Text style={styles.errorText}>{error}</Text>}
-        {existing ? (
+        {existing && (
           <>
             <View style={styles.divider} />
             <Button secondary icon={icons.trash} onPress={() => router.push({ pathname: '/delete-expense/[id]', params: { id: existing.id } })}>
@@ -112,9 +112,9 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
             </Button>
             <Text style={styles.centerNote}>You’ll be asked to confirm before deleting.</Text>
           </>
-        ) : (
-          <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text>
         )}
+        {/* Accounts are not available yet: hidden until sign-up works.
+        {!existing && <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text>} */}
       </ScrollView>
     </View>
   );

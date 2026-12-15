@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, icons, InfoBox } from '../components';
+import { Button } from '../components';
 import { styles } from '../src/styles';
 import { getWorkProfile, WorkProfile } from '../src/storage';
 
@@ -40,10 +40,11 @@ export default function WelcomeScreen() {
           <Text style={styles.mutedTiny}>Example: EUR 2,700 salary ÷ 160 h / month</Text>
         </View>
         <View style={styles.entryChoices}>
-          <Button onPress={() => router.push('/setup-profile')}>Continue without an account</Button>
-          <Text style={styles.centerNote}>No account needed. Set up in a minute.</Text>
+          <Button onPress={() => router.push('/setup-profile')}>Get started</Button>
+          {/* Accounts are not available yet: hidden until sign-up works.
+          <Text style={styles.centerNote}>No account needed. Set up in a minute.</Text> */}
         </View>
-        <InfoBox title="Your choice, always" icon={icons.smartphone}>Guest data stays on this device.</InfoBox>
+        {/* <InfoBox title="Your choice, always" icon={icons.smartphone}>Guest data stays on this device.</InfoBox> */}
       </ScrollView>
     </View>
   );

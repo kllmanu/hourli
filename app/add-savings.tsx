@@ -57,7 +57,8 @@ export default function AddSavingsScreen() {
         )}
         <Button onPress={save} disabled={!value || !goal}>Save savings</Button>
         {error !== '' && <Text style={styles.errorText}>{error}</Text>}
-        <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text>
+        {/* Accounts are not available yet: hidden until sign-up works.
+        <Text style={styles.centerNote}>Guest mode · Saves only on this device</Text> */}
       </ScrollView>
     </View>
   );

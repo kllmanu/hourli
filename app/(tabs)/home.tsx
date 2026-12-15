@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { AppBar, BottomNav, BudgetCard, Button, Transaction } from '../../components';
+import { AppBar, BottomNav, BudgetCard, Button, icons, Transaction } from '../../components';
 import { AllowanceCard } from '../../components/AllowanceCard';
 import { MonthSelector, startOfMonth } from '../../components/MonthSelector';
 import { daysLeftInMonth, inMonth, sumOf, useAppData } from '../../src/data';
@@ -22,21 +22,22 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      <AppBar title="Overview" date={formatToday()} />
+      <AppBar title="Overview" date={formatToday()} right={{ label: 'Profile', icon: icons.profile, onPress: () => router.push('/profile') }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent}>
-        <MonthSelector month={month} onChange={setMonth} action={{ label: 'Edit budget', onPress: () => router.navigate('/(tabs)/budget') }} />
+        <MonthSelector month={month} onChange={setMonth} />
+        {/* Accounts are not available yet: hidden until sign-up works.
         <View style={styles.storageStatus}>
           <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
           <Text accessibilityRole="link" style={styles.linkStrong} onPress={() => router.push('/sign-up')}>Back up</Text>
-        </View>
+        </View> */}
         {data && (
           <>
-            <BudgetCard label="Money left this month" limitLabel="Monthly budget" limit={limit} spent={spent} hourlyRate={data.hourlyRate} />
+            <BudgetCard label="Money left this month" limitLabel={income > 0 ? 'Budget + extra income' : 'Monthly budget'} limit={limit} spent={spent} hourlyRate={data.hourlyRate} />
             {daysLeft !== null && (
               <AllowanceCard left={limit - spent} daysLeft={daysLeft} hourlyRate={data.hourlyRate} note="Assumes no other planned expenses." />
             )}
-            <Button onPress={() => router.push('/add-income')}>Add extra income</Button>
             <Button onPress={() => router.push('/add-expense')}>Add expense</Button>
+            <Button secondary onPress={() => router.push('/add-income')}>Add extra income</Button>
             <View style={styles.transactions}>
               <View style={styles.transactionHeading}>
                 <Text style={styles.sectionTitle}>Recent transactions</Text>

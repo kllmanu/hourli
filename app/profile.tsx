@@ -1,12 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { AppBar, BottomNav, Button, Field, icons, InfoBox } from '../../components';
-import { useAppData } from '../../src/data';
-import { formatEur } from '../../src/format';
-import { saveWorkProfile } from '../../src/storage';
-import { styles } from '../../src/styles';
+import { AppBar, Button, Field } from '../components';
+import { useAppData } from '../src/data';
+import { formatEur } from '../src/format';
+import { saveWorkProfile } from '../src/storage';
+import { styles } from '../src/styles';
 
 export default function ProfileScreen() {
   const data = useAppData();
@@ -37,7 +36,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      <AppBar title="Profile" />
+      <AppBar title="Profile" back />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.sectionTitleLarge}>Work profile</Text>
         <Field label="Monthly take-home salary" value={salary} onChangeText={setSalary} suffix="EUR" />
@@ -52,15 +51,15 @@ export default function ProfileScreen() {
         <Text style={styles.mutedSmall}>Change either value anytime. All work-time equivalents update; euro amounts stay unchanged.</Text>
         <Button onPress={save} disabled={rate === null}>Save work profile</Button>
         {message !== '' && <Text style={styles.centerNote}>{message}</Text>}
+        {/* Accounts are not available yet: hidden until sign-up works.
         <View style={styles.divider} />
         <Text style={styles.sectionTitleLarge}>Account & backup</Text>
         <InfoBox title="Guest · Device-only storage" icon={icons.smartphone}>
           No cloud backup. Losing this phone or deleting the app can remove your data. Your account is optional.
         </InfoBox>
         <Button secondary onPress={() => router.push('/sign-up')}>Create account & back up</Button>
-        <Text accessibilityRole="link" style={styles.linkCenter} onPress={() => router.push('/log-in')}>Already have an account? Log in</Text>
+        <Text accessibilityRole="link" style={styles.linkCenter} onPress={() => router.push('/log-in')}>Already have an account? Log in</Text> */}
       </ScrollView>
-      <BottomNav />
     </View>
   );
 }

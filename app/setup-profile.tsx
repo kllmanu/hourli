@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Field, InfoBox } from '../components';
 import { styles } from '../src/styles';
 import { getWorkProfile, saveWorkProfile } from '../src/storage';
@@ -49,18 +49,17 @@ export default function ProfileScreen() {
         <Text style={styles.title}>Your work profile</Text>
       </View>
       <ScrollView contentContainerStyle={styles.formContent}>
-        <View style={styles.formIntroduction}><Text style={styles.eyebrow}>GET STARTED · GUEST MODE</Text><Text style={styles.introCopy}>Turn euros into work hours. Use your monthly take-home pay and your own working hours.</Text></View>
-        <Field label="Monthly take-home salary" value={salary} onChangeText={setSalary} suffix="EUR" />
-        <View style={styles.fieldGroup}><Text style={styles.fieldLabel}>Work hours per month</Text><View style={styles.inputBox}><FieldInput value={hours} onChangeText={setHours} /><Text style={styles.inputSuffix}>hours</Text></View><Text style={styles.mutedSmall}>Enter your own hours, e.g. 160 or 173.3.</Text></View>
+        <View style={styles.formIntroduction}><Text style={styles.eyebrow}>GET STARTED</Text><Text style={styles.introCopy}>Turn euros into work hours. Use your monthly take-home pay and your own working hours.</Text></View>
+        <Text style={styles.mutedSmall}>Fields marked * are required.</Text>
+        <Field label="Monthly take-home salary *" value={salary} onChangeText={setSalary} suffix="EUR" placeholder="e.g. 2700" />
+        <Field label="Work hours per month *" value={hours} onChangeText={setHours} suffix="hours" placeholder="e.g. 160" hint="Enter your own hours, e.g. 160 or 173.3." />
         <View style={styles.rateCard}><Text style={styles.fieldLabel}>Your hourly rate</Text>{hourlyRate === null ? <Text style={styles.mutedSmall}>Enter your salary and working hours to calculate your rate.</Text> : <><View style={styles.rateRow}><Text style={styles.rate}>EUR {hourlyRate.toFixed(2)}</Text><Text style={styles.inputSuffix}>/ hour</Text></View><Text style={styles.mutedSmall}>EUR {Number(salary).toLocaleString()} ÷ {hours} h = EUR {hourlyRate.toFixed(3)} / h</Text><Text style={styles.mutedSmall}>We use the exact rate for calculations and round work time to one decimal.</Text></>}</View>
-        <InfoBox title="You can change this anytime">Edit salary or hours in Profile. Your euro amounts stay the same; work-time values recalculate.</InfoBox>
-        <Button onPress={continueToBudget}>Continue to monthly budget</Button>
-        <Text style={styles.centerNote}>Saved on this device. No account required.</Text>
+        <InfoBox title="You can change this anytime">Edit salary or hours anytime in your profile (icon at the top of Overview). Your euro amounts stay the same; work-time values recalculate.</InfoBox>
+        <Button onPress={continueToBudget} disabled={hourlyRate === null || saving}>Continue</Button>
+        {hourlyRate === null && <Text style={styles.centerNote}>Enter your salary and work hours to continue.</Text>}
+        {/* Accounts are not available yet: hidden until sign-up works.
+        <Text style={styles.centerNote}>Saved on this device. No account required.</Text> */}
       </ScrollView>
     </View>
   );
-}
-
-function FieldInput({ value, onChangeText }: { value: string; onChangeText: (value: string) => void }) {
-  return <TextInput value={value} onChangeText={onChangeText} keyboardType="decimal-pad" style={styles.input} />;
 }

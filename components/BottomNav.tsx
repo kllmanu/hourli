@@ -10,9 +10,8 @@ export function BottomNav() {
   const insets = useSafeAreaInsets();
   const navItems = [
     ['Home', icons.house, '/(tabs)/home'],
-    ['Budgets', icons.budget, '/(tabs)/budget'],
+    ['Budget', icons.budget, '/(tabs)/budget'],
     ['Savings', icons.savings, '/(tabs)/savings'],
-    ['Profile', icons.profile, '/(tabs)/profile'],
     ['Calculator', icons.calculator, '/(tabs)/calculator'],
   ] as const;
 

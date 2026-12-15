@@ -7,7 +7,8 @@ import { LocalIcon } from './LocalIcon';
 type AppBarProps = {
   title: string;
   back?: boolean;
-  right?: { label: string; onPress: () => void };
+  // With an icon, the label is used as the accessibility label only.
+  right?: { label: string; onPress: () => void; icon?: number };
   date?: string;
 };
 
@@ -22,8 +23,8 @@ export function AppBar({ title, back = false, right, date }: AppBarProps) {
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
       {date && <Text style={styles.date}>{date}</Text>}
       {right && (
-        <Pressable accessibilityRole="button" onPress={right.onPress} hitSlop={10}>
-          <Text style={styles.appBarAction}>{right.label}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={right.label} onPress={right.onPress} hitSlop={10}>
+          {right.icon ? <LocalIcon source={right.icon} size={24} /> : <Text style={styles.appBarAction}>{right.label}</Text>}
         </Pressable>
       )}
     </View>

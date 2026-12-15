@@ -24,10 +24,11 @@ export default function SavingsScreen() {
       <StatusBar style="dark" />
       <AppBar title="Savings" date={formatToday()} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.dashboardContent}>
+        {/* Accounts are not available yet: hidden until sign-up works.
         <View style={styles.storageStatus}>
           <Text style={styles.mutedSmall}>Guest · Saved on this device only</Text>
           <Text accessibilityRole="link" style={styles.linkStrong} onPress={() => router.push('/sign-up')}>Back up</Text>
-        </View>
+        </View> */}
         <View style={styles.totalCard}>
           <Text style={styles.cardLabel}>Total saved</Text>
           <View style={styles.balanceRow}>

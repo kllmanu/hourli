@@ -87,6 +87,7 @@ export const styles = StyleSheet.create({
   calculatorHeading: { color: '#242424', fontSize: 20, fontWeight: '600', lineHeight: 29 },
   calculatorCopy: { color: '#666', fontSize: 14, lineHeight: 20 },
   inputPlaceholder: { color: '#b8b8b8' },
+  selectedText: { backgroundColor: '#cfe3ff' },
   workTimeResult: { paddingHorizontal: 16, paddingVertical: 20, gap: 8, borderRadius: 4, backgroundColor: '#f4f4f4' },
   resultLabel: { color: '#242424', fontSize: 13, fontWeight: '500', lineHeight: 19 },
   resultValue: { color: '#242424', fontSize: 36, fontWeight: '600', lineHeight: 52 },

@@ -6,7 +6,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" />
       <Tabs.Screen name="budget" />
       <Tabs.Screen name="savings" />
-      <Tabs.Screen name="profile" />
       <Tabs.Screen name="calculator" />
     </Tabs>
   );
