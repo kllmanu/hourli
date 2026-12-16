@@ -6,7 +6,7 @@ import { AppBar, BottomNav, BudgetCard, Button, icons, Transaction } from '../..
 import { LoadError } from '../../components/LoadError';
 import { AllowanceCard } from '../../components/AllowanceCard';
 import { MonthSelector, startOfMonth } from '../../components/MonthSelector';
-import { daysLeftInMonth, inMonth, sumOf } from '../../src/data';
+import { daysLeftInMonth, hoursSum, inMonth, OUTFLOW, sumOf } from '../../src/data';
 import { useAppData } from '../../src/hooks/useAppData';
 import { formatToday } from '../../src/format';
 import { styles } from '../../src/styles';
@@ -17,7 +17,10 @@ export default function HomeScreen() {
 
   const monthTransactions = data ? inMonth(data.transactions, month) : [];
   const income = sumOf(monthTransactions, 'income');
-  const spent = sumOf(monthTransactions, 'expense');
+  // Money put into savings goals leaves the budget too.
+  const spent = sumOf(monthTransactions, OUTFLOW);
+  const spentHours = hoursSum(monthTransactions, OUTFLOW, data?.hourlyRate ?? null);
+  const saved = sumOf(monthTransactions, 'savings');
   const limit = (data?.monthlyBudget ?? 0) + income;
   const daysLeft = daysLeftInMonth(month);
 
@@ -51,6 +54,8 @@ export default function HomeScreen() {
               limitLabel={income > 0 ? 'Budget + extra income' : 'Monthly budget'}
               limit={limit}
               spent={spent}
+              spentHours={spentHours}
+              spentLabel={saved > 0 ? 'Spent & saved' : 'Spent'}
               hourlyRate={data.hourlyRate}
             />
             {daysLeft !== null && (

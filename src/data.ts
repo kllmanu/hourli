@@ -5,7 +5,8 @@ export type WorkProfile = {
   hours: string;
 };
 
-export type TransactionType = 'expense' | 'income';
+// 'savings' is money put into a savings goal: it leaves the monthly budget like an expense.
+export type TransactionType = 'expense' | 'income' | 'savings';
 
 export type Transaction = {
   id: string;
@@ -14,6 +15,11 @@ export type Transaction = {
   categoryId: string | null;
   date: string; // YYYY-MM-DD
   note: string;
+  // Hourly rate when the transaction was created. Its work time keeps this rate, so changing the
+  // salary or work hours later does not rewrite the past. null when no work profile existed then.
+  hourlyRate: number | null;
+  // The savings goal a 'savings' transaction was paid into.
+  goalId?: string;
 };
 
 export type Category = { id: string; name: string; limit: number };
@@ -88,8 +94,41 @@ export function inMonth(transactions: Transaction[], month: Date) {
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
-export function sumOf(transactions: Transaction[], type: TransactionType) {
-  return transactions.filter((item) => item.type === type).reduce((total, item) => total + item.amount, 0);
+export function sumOf(transactions: Transaction[], type: TransactionType | readonly TransactionType[]) {
+  const types: readonly TransactionType[] = typeof type === 'string' ? [type] : type;
+  return transactions.filter((item) => types.includes(item.type)).reduce((total, item) => total + item.amount, 0);
+}
+
+// Everything that leaves the monthly budget: expenses and money put into savings goals.
+export const OUTFLOW: readonly TransactionType[] = ['expense', 'savings'];
+
+// Work time of one transaction, at the rate it was recorded with. The current rate is only a fallback
+// for transactions recorded before any work profile existed.
+export function hoursOf(transaction: Transaction, currentRate: number | null) {
+  const rate = transaction.hourlyRate ?? currentRate;
+  return rate ? transaction.amount / rate : 0;
+}
+
+export function hoursSum(
+  transactions: Transaction[],
+  type: TransactionType | readonly TransactionType[],
+  currentRate: number | null,
+) {
+  const types: readonly TransactionType[] = typeof type === 'string' ? [type] : type;
+  return transactions
+    .filter((item) => types.includes(item.type))
+    .reduce((total, item) => total + hoursOf(item, currentRate), 0);
+}
+
+// Saved amount and work time of one goal. Deposits recorded as savings transactions keep their own
+// rate; any older amount saved without a transaction is converted at the current rate.
+export function goalProgress(goal: SavingsGoal, transactions: Transaction[], currentRate: number | null) {
+  const deposits = transactions.filter((item) => item.type === 'savings' && item.goalId === goal.id);
+  const recorded = sumOf(deposits, 'savings');
+  const untracked = Math.max(goal.saved - recorded, 0);
+  const savedHours = hoursSum(deposits, 'savings', currentRate) + (currentRate ? untracked / currentRate : 0);
+  const leftHours = currentRate ? Math.max(goal.target - goal.saved, 0) / currentRate : 0;
+  return { savedHours, leftHours };
 }
 
 // Days left in the month including today; null when the month is not the current one.
@@ -102,4 +141,10 @@ export function daysLeftInMonth(month: Date, today = new Date()) {
 export function categoryName(budget: Budget, id: string | null) {
   if (!id) return 'Income';
   return budget.categories.find((item) => item.id === id)?.name ?? 'Other';
+}
+
+// The label shown under a transaction: its category, or what kind of money it is.
+export function transactionCategory(budget: Budget, transaction: Transaction) {
+  if (transaction.type === 'savings') return 'Savings';
+  return categoryName(budget, transaction.categoryId);
 }

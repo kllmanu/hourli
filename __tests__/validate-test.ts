@@ -37,7 +37,13 @@ describe('parseTransactions', () => {
       { ...valid, id: 'd', type: 'refund' },
       null,
     ];
-    expect(parseTransactions(stored)).toEqual([valid]);
+    expect(parseTransactions(stored)).toEqual([{ ...valid, hourlyRate: null }]);
+  });
+
+  it('accepts savings deposits and keeps a recorded rate', () => {
+    const deposit = { ...valid, type: 'savings', categoryId: null, hourlyRate: 16.875, goalId: 'g' };
+    expect(parseTransactions([deposit])).toEqual([deposit]);
+    expect(parseTransactions([{ ...valid, hourlyRate: -1 }])).toEqual([]);
   });
 
   it('returns an empty list when the stored value is not a list', () => {

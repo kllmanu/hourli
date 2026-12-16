@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { AppBar } from '../../components';
 import { ExpenseForm } from '../../components/ExpenseForm';
@@ -22,6 +22,11 @@ export default function EditExpenseScreen() {
         </View>
       </View>
     );
+  }
+
+  // Savings deposits are linked to a goal and can only be deleted.
+  if (transaction.type === 'savings') {
+    return <Redirect href={{ pathname: '/delete-expense/[id]', params: { id: transaction.id } }} />;
   }
 
   return <ExpenseForm key={transaction.id} type={transaction.type} existing={transaction} />;

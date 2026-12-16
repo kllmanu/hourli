@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { AppBar, Button, goBack, InfoBox, LocalIcon, icons } from '../../components';
 import { LoadError } from '../../components/LoadError';
-import { categoryName, inMonth, sumOf } from '../../src/data';
+import { hoursOf, inMonth, OUTFLOW, sumOf, transactionCategory } from '../../src/data';
 import { useAppData } from '../../src/hooks/useAppData';
 import { deleteTransaction } from '../../src/store/repository';
 import { formatEur, formatEurShort, formatHours, formatLongDate, fromDateKey, toHours } from '../../src/format';
@@ -26,10 +26,12 @@ export default function DeleteExpenseScreen() {
     );
   }
 
-  const noun = transaction.type === 'income' ? 'income' : 'expense';
-  const category = categoryName(data.budget, transaction.categoryId);
+  const savings = transaction.type === 'savings';
+  const noun = transaction.type === 'income' ? 'income' : savings ? 'savings deposit' : 'expense';
+  const category = transactionCategory(data.budget, transaction);
+  const goal = savings ? data.goals.find((item) => item.id === transaction.goalId) : undefined;
   const others = inMonth(data.transactions, fromDateKey(transaction.date)).filter((item) => item.id !== transaction.id);
-  const monthLeft = data.monthlyBudget + sumOf(others, 'income') - sumOf(others, 'expense');
+  const monthLeft = data.monthlyBudget + sumOf(others, 'income') - sumOf(others, OUTFLOW);
   const categoryLimit = data.budget.categories.find((item) => item.id === transaction.categoryId)?.limit ?? 0;
   const categoryLeft =
     categoryLimit -
@@ -44,8 +46,8 @@ export default function DeleteExpenseScreen() {
     setDeleting(true);
     try {
       await deleteTransaction(transaction.id);
-      // Close both this screen and the edit screen underneath it.
-      if (router.canDismiss()) router.dismiss(2);
+      // Close this screen and the edit screen underneath it (savings deposits open this screen directly).
+      if (router.canDismiss()) router.dismiss(savings ? 1 : 2);
       else router.replace('/(tabs)/home');
     } catch {
       setError('Could not delete. Please try again.');
@@ -74,14 +76,15 @@ export default function DeleteExpenseScreen() {
           </Text>
           <View style={styles.summaryRow}>
             <Text style={styles.work}>{formatEurShort(transaction.amount)}</Text>
-            <Text style={styles.expenseToDeleteHours}>{hours(transaction.amount)}</Text>
+            <Text style={styles.expenseToDeleteHours}>{formatHours(hoursOf(transaction, data.hourlyRate))} h work</Text>
           </View>
         </View>
         <InfoBox title="Your budget will update">
           {`Monthly budget left: ${formatEur(monthLeft)} · ${hours(monthLeft)}.` +
             (transaction.type === 'expense' && categoryLimit > 0
               ? ` ${category} budget left: ${formatEur(categoryLeft)} · ${hours(categoryLeft)}.`
-              : '')}
+              : '') +
+            (goal ? ` ${goal.name} goes down by ${formatEur(transaction.amount)}.` : '')}
         </InfoBox>
         <View style={styles.entryChoices}>
           <Button onPress={confirm} disabled={deleting}>{`Yes, delete ${noun}`}</Button>

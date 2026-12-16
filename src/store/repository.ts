@@ -63,13 +63,24 @@ export function saveTransaction(transaction: Transaction): Promise<void> {
   });
 }
 
+// Deleting a savings deposit also takes its amount back out of the goal.
 export function deleteTransaction(id: string): Promise<void> {
   return run(async () => {
     const transactions = await readTransactions();
+    const removed = transactions.find((item) => item.id === id);
     await write(
       STORAGE_KEYS.transactions,
       transactions.filter((item) => item.id !== id),
     );
+    if (removed?.type === 'savings' && removed.goalId) {
+      const goals = await readGoals();
+      await write(
+        STORAGE_KEYS.goals,
+        goals.map((item) =>
+          item.id === removed.goalId ? { ...item, saved: Math.max(item.saved - removed.amount, 0) } : item,
+        ),
+      );
+    }
   });
 }
 
@@ -93,13 +104,16 @@ export function addGoal(goal: SavingsGoal): Promise<void> {
   });
 }
 
-// Adds a deposit to the latest stored amount, so concurrent deposits are never lost.
-export function addToGoal(goalId: string, amount: number): Promise<void> {
+// Records a deposit into a goal as a 'savings' transaction, so it is deducted from the monthly budget,
+// and adds it to the latest stored goal amount, so concurrent deposits are never lost.
+export function addSavings(deposit: Transaction & { type: 'savings'; goalId: string }): Promise<void> {
   return run(async () => {
-    const goals = await readGoals();
+    const [transactions, goals] = await Promise.all([readTransactions(), readGoals()]);
+    if (!goals.some((item) => item.id === deposit.goalId)) throw new Error('Savings goal not found.');
+    await write(STORAGE_KEYS.transactions, [...transactions, deposit]);
     await write(
       STORAGE_KEYS.goals,
-      goals.map((item) => (item.id === goalId ? { ...item, saved: item.saved + amount } : item)),
+      goals.map((item) => (item.id === deposit.goalId ? { ...item, saved: item.saved + deposit.amount } : item)),
     );
   });
 }

@@ -21,6 +21,19 @@ describe('migrate', () => {
     expect(store.data[STORAGE_KEYS.transactions]).toBe('[]');
   });
 
+  it('records the current hourly rate on older transactions', async () => {
+    const store = memoryStore({
+      [STORAGE_KEYS.version]: '1',
+      [STORAGE_KEYS.workProfile]: JSON.stringify({ salary: '2700', hours: '160' }),
+      [STORAGE_KEYS.transactions]: JSON.stringify([{ id: 'a' }, { id: 'b', hourlyRate: 20 }]),
+    });
+    await migrate(store);
+    expect(JSON.parse(store.data[STORAGE_KEYS.transactions])).toEqual([
+      { id: 'a', hourlyRate: 16.875 },
+      { id: 'b', hourlyRate: 20 },
+    ]);
+  });
+
   it('leaves data that is already current alone', async () => {
     const store = memoryStore({ [STORAGE_KEYS.version]: String(STORAGE_VERSION) });
     const setItem = jest.spyOn(store, 'setItem');

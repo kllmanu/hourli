@@ -9,6 +9,8 @@ const isObject = (value: unknown): value is Record_ =>
 const isString = (value: unknown): value is string => typeof value === 'string';
 const isAmount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const TRANSACTION_TYPES: readonly unknown[] = ['expense', 'income', 'savings'];
+const isRate = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
 // Parses JSON without throwing: returns undefined for anything that is not valid JSON.
 export function safeParse(stored: string | null): unknown {
@@ -29,12 +31,15 @@ export function isTransaction(value: unknown): value is Transaction {
   return (
     isObject(value) &&
     isString(value.id) &&
-    (value.type === 'expense' || value.type === 'income') &&
+    TRANSACTION_TYPES.includes(value.type) &&
     isAmount(value.amount) &&
     (value.categoryId === null || isString(value.categoryId)) &&
     isString(value.date) &&
     DATE_KEY.test(value.date) &&
-    isString(value.note)
+    isString(value.note) &&
+    // Missing on transactions saved before rates were recorded; parseTransactions fills in null.
+    (value.hourlyRate === undefined || value.hourlyRate === null || isRate(value.hourlyRate)) &&
+    (value.goalId === undefined || isString(value.goalId))
   );
 }
 
@@ -76,7 +81,10 @@ export function parseWorkProfile(value: unknown): WorkProfile | null {
 }
 
 export function parseTransactions(value: unknown): Transaction[] {
-  return validList(value, isTransaction, 'transactions');
+  return validList(value, isTransaction, 'transactions').map((item) => ({
+    ...item,
+    hourlyRate: item.hourlyRate ?? null,
+  }));
 }
 
 export function parseGoals(value: unknown): SavingsGoal[] {

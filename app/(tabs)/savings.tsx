@@ -3,8 +3,9 @@ import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { AppBar, BottomNav, Button } from '../../components';
 import { LoadError } from '../../components/LoadError';
+import { goalProgress } from '../../src/data';
 import { useAppData } from '../../src/hooks/useAppData';
-import { formatEur, formatHours, formatToday, toHours } from '../../src/format';
+import { formatEur, formatHours, formatToday } from '../../src/format';
 import { styles } from '../../src/styles';
 import { colors } from '../../src/theme';
 
@@ -18,8 +19,10 @@ export default function SavingsScreen() {
   const { data, error, reload } = useAppData();
   const goals = data?.goals ?? [];
   const rate = data?.hourlyRate ?? null;
+  const progress = new Map(goals.map((goal) => [goal.id, goalProgress(goal, data?.transactions ?? [], rate)]));
   const saved = goals.reduce((sum, goal) => sum + goal.saved, 0);
-  const toSave = goals.reduce((sum, goal) => sum + Math.max(goal.target - goal.saved, 0), 0);
+  const savedHours = goals.reduce((sum, goal) => sum + (progress.get(goal.id)?.savedHours ?? 0), 0);
+  const leftHours = goals.reduce((sum, goal) => sum + (progress.get(goal.id)?.leftHours ?? 0), 0);
 
   if (error) {
     return (
@@ -43,13 +46,12 @@ export default function SavingsScreen() {
           <Text style={styles.cardLabel}>Total saved</Text>
           <View style={styles.balanceRow}>
             <Text style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
-              {formatHours(toHours(saved, rate))} h work
+              {formatHours(savedHours)} h work
             </Text>
             <Text style={styles.work}>{formatEur(saved)}</Text>
           </View>
           <Text style={styles.mutedSmall}>
-            Across {goals.length} {goals.length === 1 ? 'goal' : 'goals'} · {formatHours(toHours(toSave, rate))} hours
-            left to save
+            Across {goals.length} {goals.length === 1 ? 'goal' : 'goals'} · {formatHours(leftHours)} hours left to save
           </Text>
         </View>
         <Button onPress={() => router.push('/add-savings')} disabled={goals.length === 0}>
@@ -66,6 +68,7 @@ export default function SavingsScreen() {
             {goals.map((goal) => {
               const ratio = goal.target > 0 ? Math.min(goal.saved / goal.target, 1) : 0;
               const percent = Math.round(ratio * 100);
+              const hours = progress.get(goal.id);
               // Status in words as well as colour, so it does not rely on colour alone.
               const status =
                 ratio >= 1 ? 'Reached' : ratio >= 0.75 ? 'Almost there' : ratio >= 0.4 ? 'On the way' : 'Just started';
@@ -89,7 +92,7 @@ export default function SavingsScreen() {
                   </View>
                   <View style={styles.impactRow}>
                     <Text style={styles.goalAmount}>
-                      Hours {formatHours(toHours(goal.saved, rate))} / {formatHours(toHours(goal.target, rate))}
+                      Hours {formatHours(hours?.savedHours ?? 0)} saved · {formatHours(hours?.leftHours ?? 0)} to go
                     </Text>
                     <Text style={styles.mutedTiny}>{goal.note}</Text>
                   </View>
@@ -99,7 +102,7 @@ export default function SavingsScreen() {
           </View>
         )}
         <Button onPress={() => router.push('/create-goal')}>Create goal</Button>
-        <Text style={styles.mutedSmall}>Savings are tracked separately from your monthly spending budget.</Text>
+        <Text style={styles.mutedSmall}>Money you add to a goal is taken from your monthly budget.</Text>
       </ScrollView>
       <BottomNav />
     </View>

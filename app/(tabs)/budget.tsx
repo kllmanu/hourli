@@ -6,7 +6,7 @@ import { AppBar, BottomNav, Button } from '../../components';
 import { FormScrollView } from '../../components/FormScrollView';
 import { LoadError } from '../../components/LoadError';
 import { MonthSelector, startOfMonth } from '../../components/MonthSelector';
-import { AppData, Category, createId, inMonth, sumOf } from '../../src/data';
+import { AppData, Category, createId, hoursSum, inMonth, sumOf } from '../../src/data';
 import { formatEur, formatHours, parseAmount, toHours } from '../../src/format';
 import { useAppData } from '../../src/hooks/useAppData';
 import { saveBudget } from '../../src/store/repository';
@@ -147,7 +147,7 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
             <View style={styles.impactRow}>
               <Text style={styles.mutedSmall}>Extra income this month</Text>
               <Text style={styles.goalAmount}>
-                + {formatEur(income)} · {formatHours(toHours(income, rate))} h
+                + {formatEur(income)} · {formatHours(hoursSum(monthTransactions, 'income', rate))} h
               </Text>
             </View>
             <View style={styles.impactRow}>

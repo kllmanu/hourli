@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { createId, inMonth, sumOf, Transaction, TransactionType } from '../src/data';
+import { createId, inMonth, OUTFLOW, sumOf, Transaction } from '../src/data';
 import { formatEur, formatHours, fromDateKey, parseAmount, toDateKey, toHours } from '../src/format';
 import { useAppData } from '../src/hooks/useAppData';
 import { saveTransaction } from '../src/store/repository';
@@ -18,7 +18,7 @@ import { LoadError } from './LoadError';
 import { SelectField } from './SelectField';
 
 type ExpenseFormProps = {
-  type: TransactionType;
+  type: 'expense' | 'income';
   existing?: Transaction;
   initialCategoryId?: string;
 };
@@ -34,7 +34,9 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
   const [error, setError] = useState('');
 
   const value = parseAmount(amount);
-  const hourlyRate = data?.hourlyRate ?? null;
+  // A saved transaction keeps the rate it was recorded with; a new one uses the current rate.
+  const currentRate = data?.hourlyRate ?? null;
+  const hourlyRate = existing ? (existing.hourlyRate ?? currentRate) : currentRate;
   const hours = toHours(value, hourlyRate);
   const noun = income ? 'income' : 'expense';
   const title = existing ? `Edit ${noun}` : income ? 'Add extra income' : 'Add expense';
@@ -42,7 +44,7 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
   // Budget impact for the month of the chosen date, leaving out the transaction being edited.
   const others = data ? inMonth(data.transactions, fromDateKey(date)).filter((item) => item.id !== existing?.id) : [];
   const monthLeft =
-    (data?.monthlyBudget ?? 0) + sumOf(others, 'income') - sumOf(others, 'expense') + (income ? value : -value);
+    (data?.monthlyBudget ?? 0) + sumOf(others, 'income') - sumOf(others, OUTFLOW) + (income ? value : -value);
   const category = data?.budget.categories.find((item) => item.id === categoryId);
   const categorySpent = sumOf(
     others.filter((item) => item.categoryId === categoryId),
@@ -61,6 +63,7 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
         categoryId: income ? null : categoryId,
         date,
         note: note.trim(),
+        hourlyRate: existing ? existing.hourlyRate : currentRate,
       });
       goBack();
     } catch {
@@ -86,6 +89,9 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
               ≈ {formatHours(hours)} h{existing ? '' : ' work'}
             </Text>
           </View>
+          {existing && hourlyRate !== null && hourlyRate !== currentRate && (
+            <Text style={styles.mutedSmall}>At your rate when this was added: {formatEur(hourlyRate, 2)} / h.</Text>
+          )}
           {hourlyRate === null && (
             <Text style={styles.mutedSmall}>
               Set up your work profile (icon at the top of Overview) to see work time.
@@ -121,18 +127,18 @@ export function ExpenseForm({ type, existing, initialCategoryId }: ExpenseFormPr
               <View style={styles.impactRow}>
                 <Text style={styles.mutedSmall}>{category.name} left</Text>
                 <Text style={styles.impactValue}>
-                  Hours {formatHours(toHours(categoryLeft, hourlyRate))} · {formatEur(categoryLeft)}
+                  Hours {formatHours(toHours(categoryLeft, currentRate))} · {formatEur(categoryLeft)}
                 </Text>
               </View>
             )}
             <View style={styles.impactRow}>
               <Text style={styles.mutedSmall}>Month left</Text>
               <Text style={styles.impactValue}>
-                Hours {formatHours(toHours(monthLeft, hourlyRate))} · {formatEur(monthLeft)}
+                Hours {formatHours(toHours(monthLeft, currentRate))} · {formatEur(monthLeft)}
               </Text>
             </View>
-            {hourlyRate !== null && (
-              <Text style={styles.mutedTiny}>Based on your rate of {formatEur(hourlyRate, 2)} / h.</Text>
+            {currentRate !== null && (
+              <Text style={styles.mutedTiny}>Time left uses your current rate of {formatEur(currentRate, 2)} / h.</Text>
             )}
           </View>
         )}

@@ -5,9 +5,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AppBar, Transaction } from '../components';
 import { MonthSelector, startOfMonth } from '../components/MonthSelector';
 import { LoadError } from '../components/LoadError';
-import { inMonth, sumOf } from '../src/data';
+import { hoursSum, inMonth, sumOf } from '../src/data';
 import { useAppData } from '../src/hooks/useAppData';
-import { formatEur, formatHours, toHours } from '../src/format';
+import { formatEur, formatHours } from '../src/format';
 import { styles } from '../src/styles';
 
 const ALL = 'all';
@@ -71,7 +71,7 @@ export default function TransactionsScreen() {
                 <Text style={styles.mutedSmall}>
                   Total spent · {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}
                 </Text>
-                <Text style={styles.allowance}>Hours {formatHours(toHours(spent, data.hourlyRate))}</Text>
+                <Text style={styles.allowance}>Hours {formatHours(hoursSum(visible, 'expense', data.hourlyRate))}</Text>
               </View>
               <Text style={styles.spendingEur}>{formatEur(spent)}</Text>
             </View>
@@ -87,11 +87,9 @@ export default function TransactionsScreen() {
                 </>
               )}
             </View>
-            {data.hourlyRate !== null && (
-              <Text style={styles.mutedTiny}>
-                Work time uses your current rate: {formatEur(data.hourlyRate, 2)} / h.
-              </Text>
-            )}
+            <Text style={styles.mutedTiny}>
+              Work time uses the hourly rate you had when each transaction was added.
+            </Text>
           </>
         )}
       </ScrollView>

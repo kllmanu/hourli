@@ -7,7 +7,7 @@ import { AllowanceCard } from '../../components/AllowanceCard';
 import { FormScrollView } from '../../components/FormScrollView';
 import { LoadError } from '../../components/LoadError';
 import { startOfMonth } from '../../components/MonthSelector';
-import { AppData, Category, daysLeftInMonth, inMonth, sumOf } from '../../src/data';
+import { AppData, Category, daysLeftInMonth, hoursSum, inMonth, sumOf } from '../../src/data';
 import { formatMonth, parseAmount } from '../../src/format';
 import { useAppData } from '../../src/hooks/useAppData';
 import { setCategoryLimit } from '../../src/store/repository';
@@ -71,6 +71,7 @@ function CategoryDetail({ data, category }: { data: AppData; category: Category 
           limitLabel="Category limit"
           limit={category.limit}
           spent={spent}
+          spentHours={hoursSum(transactions, 'expense', data.hourlyRate)}
           hourlyRate={data.hourlyRate}
         />
         <AllowanceCard

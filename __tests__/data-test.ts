@@ -3,12 +3,17 @@ import {
   categoryName,
   daysLeftInMonth,
   defaultBudget,
+  goalProgress,
   hourlyRateOf,
+  hoursOf,
+  hoursSum,
   inMonth,
   monthKey,
+  OUTFLOW,
   sumOf,
   toAppData,
   Transaction,
+  transactionCategory,
 } from '../src/data';
 
 const tx = (id: string, type: Transaction['type'], amount: number, date: string): Transaction => ({
@@ -16,8 +21,9 @@ const tx = (id: string, type: Transaction['type'], amount: number, date: string)
   type,
   amount,
   date,
-  categoryId: type === 'income' ? null : 'food',
+  categoryId: type === 'expense' ? 'food' : null,
   note: '',
+  hourlyRate: 10,
 });
 
 describe('data helpers', () => {
@@ -40,6 +46,30 @@ describe('data helpers', () => {
     const december = inMonth(transactions, new Date(2026, 11, 1));
     expect(sumOf(december, 'expense')).toBe(15);
     expect(sumOf(december, 'income')).toBe(300);
+  });
+
+  it('deducts savings with expenses as outflow', () => {
+    const december = [...transactions, tx('s', 'savings', 50, '2026-12-05')];
+    expect(sumOf(december, OUTFLOW)).toBe(164);
+  });
+
+  it('keeps the rate a transaction was recorded with', () => {
+    const old = { ...tx('o', 'expense', 100, '2026-12-01'), hourlyRate: 20 };
+    expect(hoursOf(old, 25)).toBe(5);
+    expect(hoursOf({ ...old, hourlyRate: null }, 25)).toBe(4);
+    expect(hoursOf({ ...old, hourlyRate: null }, null)).toBe(0);
+    expect(hoursSum([old, { ...old, hourlyRate: 10 }], 'expense', 25)).toBe(15);
+  });
+
+  it('counts goal hours from its deposits and the rest at the current rate', () => {
+    const goal = { id: 'g', name: 'Laptop', target: 1000, saved: 300, note: '' };
+    const deposit = { ...tx('s', 'savings', 200, '2026-12-05'), hourlyRate: 20, goalId: 'g' };
+    // 200 at 20 / h = 10 h, plus 100 saved before deposits were recorded at 25 / h = 4 h.
+    expect(goalProgress(goal, [deposit], 25)).toEqual({ savedHours: 14, leftHours: 28 });
+  });
+
+  it('labels savings deposits', () => {
+    expect(transactionCategory(defaultBudget(), tx('s', 'savings', 1, '2026-12-01'))).toBe('Savings');
   });
 
   it('counts the days left including today, only for the current month', () => {

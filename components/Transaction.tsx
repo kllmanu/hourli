@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { Budget, categoryName, Transaction as TransactionData } from '../src/data';
-import { formatDayMonth, formatEurShort, formatHours, toHours } from '../src/format';
+import { Budget, hoursOf, Transaction as TransactionData, transactionCategory } from '../src/data';
+import { formatDayMonth, formatEurShort, formatHours } from '../src/format';
 import { styles } from '../src/styles';
 import { categoryIcons, fallbackCategoryIcon, icons } from './icons';
 import { LocalIcon } from './LocalIcon';
@@ -14,16 +14,25 @@ type TransactionProps = {
 
 export function Transaction({ transaction, budget, hourlyRate }: TransactionProps) {
   const income = transaction.type === 'income';
-  const category = categoryName(budget, transaction.categoryId);
+  const savings = transaction.type === 'savings';
+  const category = transactionCategory(budget, transaction);
   const name = transaction.note || (income ? 'Extra income' : category);
-  const icon = (transaction.categoryId && categoryIcons[transaction.categoryId]) || fallbackCategoryIcon;
+  const icon = savings
+    ? icons.savings
+    : (transaction.categoryId && categoryIcons[transaction.categoryId]) || fallbackCategoryIcon;
   const color = income ? styles.incomeText : styles.expenseText;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${category}, ${income ? 'plus' : 'minus'} ${formatEurShort(transaction.amount)}`}
-      onPress={() => router.push({ pathname: '/edit-expense/[id]', params: { id: transaction.id } })}
+      // A savings deposit is linked to its goal, so it can be deleted but not edited.
+      onPress={() =>
+        router.push({
+          pathname: savings ? '/delete-expense/[id]' : '/edit-expense/[id]',
+          params: { id: transaction.id },
+        })
+      }
       style={({ pressed }) => [styles.transaction, pressed && styles.pressed]}
     >
       <View style={styles.transactionIcon}>
@@ -38,9 +47,7 @@ export function Transaction({ transaction, budget, hourlyRate }: TransactionProp
         </Text>
       </View>
       <View style={styles.transactionAmount}>
-        <Text style={[styles.transactionHours, color]}>
-          {formatHours(toHours(transaction.amount, hourlyRate))}h work
-        </Text>
+        <Text style={[styles.transactionHours, color]}>{formatHours(hoursOf(transaction, hourlyRate))}h work</Text>
         <Text style={[styles.transactionEur, color]}>
           {income ? '+' : '-'}
           {formatEurShort(transaction.amount)}

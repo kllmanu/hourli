@@ -9,10 +9,21 @@ type BudgetCardProps = {
   limitLabel: string;
   limit: number;
   spent: number;
+  // Work time of what was spent, at the rate each transaction was recorded with.
+  spentHours: number;
+  spentLabel?: string;
   hourlyRate: number | null;
 };
 
-export function BudgetCard({ label, limitLabel, limit, spent, hourlyRate }: BudgetCardProps) {
+export function BudgetCard({
+  label,
+  limitLabel,
+  limit,
+  spent,
+  spentHours,
+  spentLabel = 'Spent',
+  hourlyRate,
+}: BudgetCardProps) {
   const left = limit - spent;
   const spentRatio = limit > 0 ? Math.min(spent / limit, 1) : spent > 0 ? 1 : 0;
   const barColor = left < 0 ? colors.danger : colors.warning;
@@ -68,10 +79,10 @@ export function BudgetCard({ label, limitLabel, limit, spent, hourlyRate }: Budg
       <View style={styles.legend}>
         <View style={styles.legendLeft}>
           <Text style={[styles.mutedTiny, left < 0 && styles.expenseText]}>
-            {left < 0 ? `Over budget by ${formatEur(-left)}` : `Spent · ${percent}%`}
+            {left < 0 ? `Over budget by ${formatEur(-left)}` : `${spentLabel} · ${percent}%`}
           </Text>
           <Text style={styles.goalAmount}>
-            Hours {formatHours(toHours(spent, hourlyRate))} · {formatEur(spent)}
+            Hours {formatHours(spentHours)} · {formatEur(spent)}
           </Text>
         </View>
         <View style={styles.legendRight}>

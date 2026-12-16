@@ -4,9 +4,10 @@ import { Text, View } from 'react-native';
 import { AppBar, Button, Field, goBack, SelectField } from '../components';
 import { FormScrollView } from '../components/FormScrollView';
 import { LoadError } from '../components/LoadError';
-import { formatEur, formatHours, parseAmount, toHours } from '../src/format';
+import { createId, inMonth, OUTFLOW, sumOf } from '../src/data';
+import { formatEur, formatHours, parseAmount, toDateKey, toHours } from '../src/format';
 import { useAppData } from '../src/hooks/useAppData';
-import { addToGoal } from '../src/store/repository';
+import { addSavings } from '../src/store/repository';
 import { styles } from '../src/styles';
 
 export default function AddSavingsScreen() {
@@ -24,12 +25,25 @@ export default function AddSavingsScreen() {
   const goal = data.goals.find((item) => item.id === pickedGoalId) ?? data.goals[0];
   const goalId = goal?.id ?? '';
   const rate = data.hourlyRate;
+  // The deposit is booked today and leaves this month's budget like an expense.
+  const today = new Date();
+  const thisMonth = inMonth(data.transactions, today);
+  const monthLeft = data.monthlyBudget + sumOf(thisMonth, 'income') - sumOf(thisMonth, OUTFLOW) - value;
 
   const save = async () => {
     if (!value || !goal || saving) return;
     setSaving(true);
     try {
-      await addToGoal(goal.id, value);
+      await addSavings({
+        id: createId(),
+        type: 'savings',
+        amount: value,
+        categoryId: null,
+        date: toDateKey(today),
+        note: goal.name,
+        hourlyRate: rate,
+        goalId: goal.id,
+      });
       goBack();
     } catch {
       setError('Could not save. Please try again.');
@@ -64,6 +78,13 @@ export default function AddSavingsScreen() {
                 {formatEur(goal.saved + value)} of {formatEur(goal.target)}
               </Text>
             </View>
+            <View style={styles.impactRow}>
+              <Text style={styles.mutedSmall}>Month left</Text>
+              <Text style={styles.impactValue}>
+                Hours {formatHours(toHours(monthLeft, rate))} · {formatEur(monthLeft)}
+              </Text>
+            </View>
+            <Text style={styles.mutedTiny}>Savings are taken from your monthly budget.</Text>
           </View>
         )}
         <Button onPress={save} disabled={!value || !goal || saving}>
