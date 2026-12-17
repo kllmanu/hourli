@@ -1,7 +1,7 @@
 // All persistence lives here: plain async functions, no React. Every read is validated and every
 // operation runs through one queue, so read-modify-write updates cannot overwrite each other.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppData, Budget, SavingsGoal, toAppData, Transaction, WorkProfile } from '../data';
+import { AppData, Budget, Category, SavingsGoal, toAppData, Transaction, WorkProfile } from '../data';
 import { STORAGE_KEYS } from './keys';
 import { migrate } from './migrations';
 import { createQueue } from './queue';
@@ -94,6 +94,14 @@ export function setCategoryLimit(categoryId: string, limit: number): Promise<voi
     const budget = await readBudget();
     const categories = budget.categories.map((item) => (item.id === categoryId ? { ...item, limit } : item));
     await write(STORAGE_KEYS.budget, { ...budget, categories });
+  });
+}
+
+// Appends a category to the latest stored budget, so a new category exists before its own screen opens.
+export function addCategory(category: Category): Promise<void> {
+  return run(async () => {
+    const budget = await readBudget();
+    await write(STORAGE_KEYS.budget, { ...budget, categories: [...budget.categories, category] });
   });
 }
 

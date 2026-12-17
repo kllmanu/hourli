@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../src/store/keys';
-import { addSavings, deleteTransaction, loadAppData, saveTransaction, setCategoryLimit } from '../src/store/repository';
+import {
+  addCategory,
+  addSavings,
+  deleteTransaction,
+  loadAppData,
+  saveTransaction,
+  setCategoryLimit,
+} from '../src/store/repository';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -101,5 +108,12 @@ describe('repository', () => {
     const data = await loadAppData();
     expect(data.budget.total).toBeNull();
     expect(data.budget.categories.find((item) => item.id === 'food')?.limit).toBe(200);
+  });
+
+  it('adds a category without touching existing limits', async () => {
+    await Promise.all([setCategoryLimit('food', 150), addCategory({ id: 'pets', name: 'Pets', limit: 0 })]);
+    const { budget } = await loadAppData();
+    expect(budget.categories.find((item) => item.id === 'food')?.limit).toBe(150);
+    expect(budget.categories.at(-1)).toEqual({ id: 'pets', name: 'Pets', limit: 0 });
   });
 });

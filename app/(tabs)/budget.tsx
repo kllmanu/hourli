@@ -6,10 +6,10 @@ import { AppBar, BottomNav, Button } from '../../components';
 import { FormScrollView } from '../../components/FormScrollView';
 import { LoadError } from '../../components/LoadError';
 import { MonthSelector, startOfMonth } from '../../components/MonthSelector';
-import { AppData, Category, createId, hoursSum, inMonth, sumOf } from '../../src/data';
+import { AppData, createId, hoursSum, inMonth, sumOf } from '../../src/data';
 import { formatEur, formatHours, parseAmount, toHours } from '../../src/format';
 import { useAppData } from '../../src/hooks/useAppData';
-import { saveBudget } from '../../src/store/repository';
+import { addCategory as storeCategory, saveBudget } from '../../src/store/repository';
 import { styles } from '../../src/styles';
 import { colors } from '../../src/theme';
 
@@ -54,20 +54,17 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
   // null budget total means "follow the monthly salary"; that choice is kept until the user enters their own total.
   const [followsSalary, setFollowsSalary] = useState(data.budget.total === null);
   const [totalHours, setTotalHours] = useState(() => toHoursInput(data.monthlyBudget, rate));
-  const [categories, setCategories] = useState<Category[]>(data.budget.categories);
-  const [limitHours, setLimitHours] = useState<Record<string, string>>(() =>
-    Object.fromEntries(data.budget.categories.map((item) => [item.id, toHoursInput(item.limit, rate)])),
-  );
-  // Only fields the user typed in are converted back from hours, so untouched limits keep their exact EUR value.
-  const [edited, setEdited] = useState<Record<string, boolean>>({});
+  // Category limits are read-only here; they are changed on each category's own screen.
+  const categories = data.budget.categories;
+  // Only a typed total is converted back from hours, so an untouched total keeps its exact EUR value.
+  const [totalEdited, setTotalEdited] = useState(false);
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
   const toEur = (hours: string) => parseAmount(hours) * rate;
-  const total = followsSalary ? salary : edited.total ? toEur(totalHours) : data.monthlyBudget;
-  const limitOf = (item: Category) => (edited[item.id] ? toEur(limitHours[item.id] ?? '') : item.limit);
-  const allocated = categories.reduce((sum, item) => sum + limitOf(item), 0);
+  const total = followsSalary ? salary : totalEdited ? toEur(totalHours) : data.monthlyBudget;
+  const allocated = categories.reduce((sum, item) => sum + item.limit, 0);
   const unallocated = total - allocated;
   const monthTransactions = inMonth(data.transactions, month);
   // Same total as the Overview card: base budget plus this month's extra income.
@@ -76,22 +73,27 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
   const changeTotal = (value: string) => {
     setTotalHours(value);
     setFollowsSalary(false);
-    setEdited({ ...edited, total: true });
+    setTotalEdited(true);
   };
 
   const followSalary = () => {
     setFollowsSalary(true);
     setTotalHours(toHoursInput(salary, rate));
-    setEdited({ ...edited, total: false });
+    setTotalEdited(false);
   };
 
-  const addCategory = () => {
+  // A new category is saved right away and its screen opens, where the user sets its limit.
+  const addCategory = async () => {
     const name = newCategory?.trim();
     if (!name) return setNewCategory(null);
     const category = { id: createId(), name, limit: 0 };
-    setCategories([...categories, category]);
-    setLimitHours({ ...limitHours, [category.id]: '' });
-    setNewCategory(null);
+    try {
+      await storeCategory(category);
+      setNewCategory(null);
+      router.push({ pathname: '/category/[id]', params: { id: category.id } });
+    } catch {
+      setMessage('Could not add the category. Please try again.');
+    }
   };
 
   const save = async () => {
@@ -99,10 +101,7 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
     setSaving(true);
     setMessage('');
     try {
-      await saveBudget({
-        total: followsSalary ? null : total,
-        categories: categories.map((item) => ({ ...item, limit: limitOf(item) })),
-      });
+      await saveBudget({ ...data.budget, total: followsSalary ? null : total });
       setMessage('Budget saved.');
     } catch {
       setMessage('Could not save. Please try again.');
@@ -164,14 +163,11 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
             + Add category
           </Text>
         </View>
-        <Text style={styles.mutedSmall}>
-          Edit an amount to set a limit. Tap a category to see its spending and work time.
-        </Text>
+        <Text style={styles.mutedSmall}>Tap a category to see its spending and to change its limit.</Text>
         <View>
           {categories.map((item) => {
-            const limit = limitOf(item);
             const left =
-              limit -
+              item.limit -
               sumOf(
                 monthTransactions.filter((transaction) => transaction.categoryId === item.id),
                 'expense',
@@ -190,23 +186,10 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
                   </Text>
                 </Pressable>
                 <View style={styles.allocationLimit}>
-                  <View style={styles.allocationInput}>
-                    <Text style={styles.mutedSmall}>work</Text>
-                    <TextInput
-                      value={limitHours[item.id] ?? ''}
-                      onChangeText={(value) => {
-                        setLimitHours({ ...limitHours, [item.id]: value });
-                        setEdited({ ...edited, [item.id]: true });
-                      }}
-                      keyboardType="decimal-pad"
-                      placeholder="0"
-                      placeholderTextColor={colors.placeholder}
-                      style={styles.allocationValueInput}
-                      accessibilityLabel={`${item.name} limit in hours`}
-                    />
-                    <Text style={styles.allocationValue}>h</Text>
-                  </View>
-                  <Text style={styles.mutedTiny}>{formatEur(limit)}</Text>
+                  <Text style={styles.allocationValue}>
+                    {item.limit > 0 ? `${formatHours(toHours(item.limit, rate))} h` : 'No limit'}
+                  </Text>
+                  <Text style={styles.mutedTiny}>{formatEur(item.limit)}</Text>
                 </View>
               </View>
             );
@@ -249,7 +232,7 @@ function BudgetEditor({ data, rate }: { data: AppData; rate: number }) {
           {saving ? 'Saving…' : 'Save budget'}
         </Button>
         <Text style={styles.centerNote} accessibilityLiveRegion="polite">
-          {message || 'Monthly limits can be changed at any time.'}
+          {message || 'Category limits are set on each category screen.'}
         </Text>
       </FormScrollView>
       <BottomNav />

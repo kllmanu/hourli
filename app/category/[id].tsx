@@ -8,7 +8,7 @@ import { FormScrollView } from '../../components/FormScrollView';
 import { LoadError } from '../../components/LoadError';
 import { startOfMonth } from '../../components/MonthSelector';
 import { AppData, Category, daysLeftInMonth, hoursSum, inMonth, sumOf } from '../../src/data';
-import { formatMonth, parseAmount } from '../../src/format';
+import { formatEur, formatHours, formatMonth, parseAmount } from '../../src/format';
 import { useAppData } from '../../src/hooks/useAppData';
 import { setCategoryLimit } from '../../src/store/repository';
 import { styles } from '../../src/styles';
@@ -33,7 +33,12 @@ export default function CategoryScreen() {
 
 function CategoryDetail({ data, category }: { data: AppData; category: Category }) {
   const id = category.id;
-  const [limit, setLimit] = useState(category.limit > 0 ? category.limit.toFixed(2) : '');
+  const rate = data.hourlyRate;
+  // Like the Budget screen, the limit is entered in hours of work when a rate is set, and stored in EUR.
+  const [limit, setLimit] = useState(() =>
+    category.limit <= 0 ? '' : rate ? formatHours(category.limit / rate) : category.limit.toFixed(2),
+  );
+  const [edited, setEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -43,13 +48,17 @@ function CategoryDetail({ data, category }: { data: AppData; category: Category 
   const daysLeft = daysLeftInMonth(month) ?? 1;
   const recordedDays = new Date().getDate();
   const name = category.name;
+  // An untouched field keeps the exact stored EUR value instead of a rounded hours conversion.
+  const limitEur = !edited ? category.limit : rate ? parseAmount(limit) * rate : parseAmount(limit);
+  const otherLimits = data.budget.categories.reduce((sum, item) => (item.id === id ? sum : sum + item.limit), 0);
+  const unallocated = data.monthlyBudget - otherLimits - limitEur;
 
   const save = async () => {
     if (saving) return;
     setSaving(true);
     setMessage('');
     try {
-      await setCategoryLimit(id, parseAmount(limit));
+      await setCategoryLimit(id, limitEur);
       setMessage('Category budget saved.');
     } catch {
       setMessage('Could not save. Please try again.');
@@ -84,9 +93,13 @@ function CategoryDetail({ data, category }: { data: AppData; category: Category 
         <Field
           label={`Monthly ${name.toLowerCase()} limit`}
           value={limit}
-          onChangeText={setLimit}
-          suffix="EUR"
-          placeholder="0.00"
+          onChangeText={(value) => {
+            setLimit(value);
+            setEdited(true);
+          }}
+          suffix={rate ? 'Hours' : 'EUR'}
+          placeholder={rate ? '0' : '0.00'}
+          hint={`${rate ? `${formatEur(limitEur)} · ` : ''}Still to allocate in your budget: ${formatEur(unallocated)}`}
         />
         <Button secondary onPress={save} disabled={saving}>
           {saving ? 'Saving…' : 'Save category budget'}
